@@ -369,7 +369,7 @@ export interface RescueRow {
   discountNote: string | null;
   collected: number | null;
   closedAt: string | null;
-  laterClaim: { id: number; status: string | null; createdAt: string | null } | null;
+  laterClaim: { id: number; status: string | null; druh?: string | null; createdAt: string | null } | null;
   heldDays: number | null;
   held: boolean;
 }

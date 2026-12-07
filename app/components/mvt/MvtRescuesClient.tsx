@@ -12,6 +12,10 @@ import { DensityToggle } from '@/app/components/retention/DensityToggle';
 import { useListDensity } from '@/app/components/retention/listDensity';
 import { useLoad } from '@/app/components/ui/useLoad';
 
+const LATER_KIND: Record<string, string> = { reklamace: 'Reklamace', servis: 'Servis', placena_oprava: 'Placená oprava' };
+/** Missing druh (older api) reads as a reklamace; an unknown value gets the neutral name. */
+const laterKindLabel = (druh: string | null | undefined): string => (!druh ? 'Reklamace' : Object.prototype.hasOwnProperty.call(LATER_KIND, druh) ? LATER_KIND[druh] : 'Záznam');
+
 /** Záchrany: montáže dokončené se záchranou, sleva a zda po nich přišla reklamace. */
 export function MvtRescuesClient() {
   const { meta } = useMeta();
@@ -28,7 +32,7 @@ export function MvtRescuesClient() {
   const pad = density === 'compact' ? 'px-2 py-1' : 'px-3 py-2';
   return (
     <main className="container mx-auto px-4 py-8">
-      <PageHeader title="Montéři (MVT): Záchrany" subtitle="Montáže dokončené se záchranou: co bylo špatně, sleva a jestli po nich později přišla reklamace na stejnou zakázku." />
+      <PageHeader title="Montéři (MVT): Záchrany" subtitle="Montáže dokončené se záchranou: co bylo špatně, sleva a jestli po nich později přišla reklamace, servis nebo placená oprava na stejnou zakázku. Evidence (např. Evidence SB) se nepočítá." />
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <DateRange from={from} to={to} min={historyMin} onChange={(f, t) => set({ from: f, to: t })} />
@@ -74,7 +78,7 @@ export function MvtRescuesClient() {
                         <td className={`${pad} max-w-md text-gray-800`}>{r.rescueNote ?? <span className="text-gray-400">bez popisu</span>}{r.discountNote ? <p className="text-xs text-gray-500">sleva: {r.discountNote}</p> : null}</td>
                         <td className={`${pad} whitespace-nowrap text-right tabular-nums`}>{fmtKc(r.discount)}</td>
                         <td className={`${pad} whitespace-nowrap`}>
-                          {r.laterClaim ? <Chip tone="rose">Reklamace #{r.laterClaim.id} po {r.heldDays ?? '?'} dnech</Chip> : r.held ? <Chip tone="green">drží {r.heldDays ?? 0} dní</Chip> : '—'}
+                          {r.laterClaim ? <Chip tone="rose">{laterKindLabel(r.laterClaim.druh)} #{r.laterClaim.id} po {r.heldDays ?? '?'} dnech</Chip> : r.held ? <Chip tone="green">drží {r.heldDays ?? 0} dní</Chip> : '—'}
                         </td>
                         <td className={`${pad} text-right text-xs`}><EventLinks ev={r.event} claimId={r.laterClaim?.id ?? null} /></td>
                       </tr>

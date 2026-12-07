@@ -396,7 +396,10 @@ export function parseRescues(v: unknown): MvtRescues {
   return {
     rows: list(o.rows, 'rescues.rows', (x, w) => {
       const r = obj(x, w);
-      return { rescueNote: null, discount: null, discountNote: null, collected: null, closedAt: null, laterClaim: null, heldDays: null, held: false, ...r, event: parseEventView(r.event, `${w}.event`) } as unknown as MvtRescues['rows'][number];
+      const row = { rescueNote: null, discount: null, discountNote: null, collected: null, closedAt: null, laterClaim: null, heldDays: null, held: false, ...r, event: parseEventView(r.event, `${w}.event`) } as unknown as MvtRescues['rows'][number];
+      // druh is optional (older api) and any other value than a non-empty string reads as absent.
+      if (row.laterClaim && typeof row.laterClaim === 'object') row.laterClaim = { ...row.laterClaim, druh: typeof row.laterClaim.druh === 'string' && row.laterClaim.druh !== '' ? row.laterClaim.druh : null };
+      return row;
     }),
     qIgnored: o.qIgnored === true,
     summary: { count: num(s, 'count', 'rescues.summary'), claimed: num(s, 'claimed', 'rescues.summary'), totalDiscount: typeof s.totalDiscount === 'number' ? s.totalDiscount : 0, medianDaysToClaim: typeof s.medianDaysToClaim === 'number' ? s.medianDaysToClaim : null },
