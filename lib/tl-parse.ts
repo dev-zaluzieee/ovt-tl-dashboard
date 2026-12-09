@@ -509,6 +509,8 @@ const BLOCKING_LABEL = 'Nepůjde otevřít nebo uzavřít';
 function parseBlockingSummary(v: unknown): ReadinessBlockingSummary | null {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const b = v as Obj;
+  // an object without a numeric total is "unknown" (a partly new answer), never "0 block"
+  if (typeof b.total !== 'number' || !Number.isFinite(b.total)) return null;
   const k = b.kinds && typeof b.kinds === 'object' ? (b.kinds as Obj) : {};
   return {
     label: typeof b.label === 'string' && b.label !== '' ? b.label : BLOCKING_LABEL,

@@ -7,17 +7,17 @@
     "to": "2026-12-16",
     "today": "2026-12-09",
     "windowDays": 7,
-    "checked": 32,
+    "checked": 35,
     "capped": false,
     "counts": {
-      "chyba": 7,
+      "chyba": 10,
       "overit": 1,
       "info": 1
     },
     "tomorrow": {
       "day": "2026-12-10",
-      "checked": 9,
-      "chyba": 4
+      "checked": 10,
+      "chyba": 5
     },
     "urgent": {
       "today": {
@@ -28,12 +28,12 @@
       },
       "tomorrow": {
         "day": "2026-12-10",
-        "checked": 9,
-        "chyba": 4,
-        "blocking": 3
+        "checked": 10,
+        "chyba": 5,
+        "blocking": 4
       },
-      "red": 4,
-      "blocking": 3
+      "red": 5,
+      "blocking": 4
     },
     "byDay": [
       {
@@ -46,19 +46,19 @@
       },
       {
         "day": "2026-12-10",
-        "checked": 9,
-        "chyba": 4,
+        "checked": 10,
+        "chyba": 5,
         "overit": 0,
         "info": 0,
-        "blocking": 3
+        "blocking": 4
       },
       {
         "day": "2026-12-11",
-        "checked": 7,
-        "chyba": 2,
+        "checked": 9,
+        "chyba": 4,
         "overit": 1,
         "info": 0,
-        "blocking": 2
+        "blocking": 4
       },
       {
         "day": "2026-12-12",
@@ -107,17 +107,17 @@
         "open": "Montér návštěvu v aplikaci neotevře",
         "close": "Montér návštěvu v aplikaci neuzavře"
       },
-      "total": 6,
+      "total": 9,
       "open": 3,
-      "close": 3,
-      "withAmount": 2,
-      "amountDue": 9200
+      "close": 6,
+      "withAmount": 4,
+      "amountDue": 13550.5
     },
     "badge": {
-      "red": 7,
+      "red": 10,
       "limit": 15,
       "show": true,
-      "blocking": 6
+      "blocking": 9
     },
     "levels": {
       "chyba": "Chyba",
@@ -161,7 +161,7 @@
             "code": "bez_reklamace",
             "level": "chyba",
             "label": "Návštěva nemá reklamaci",
-            "fix": "Montér návštěvu v aplikaci neuzavře a nezapíše výsledek ani vybranou hotovost. V ERP otevřete událost v kalendáři a přiřaďte k ní reklamaci zákazníka; pokud ještě neexistuje, nejdřív ji založte. Montér pak návštěvu uzavře v aplikaci.",
+            "fix": "Montér návštěvu v aplikaci neuzavře a nezapíše výsledek ani vybranou hotovost. V ERP otevřete událost v kalendáři a přiřaďte k ní reklamaci zákazníka; pokud ještě neexistuje, nejdřív ji založte. Montér pak návštěvu uzavře v aplikaci. Na návštěvě se má vybrat 8 000 Kč; bez reklamace je montér nemá kam zapsat.",
             "blocks": "close"
           }
         ],
@@ -219,13 +219,6 @@
             "blocks": "close"
           },
           {
-            "code": "bez_adresy",
-            "level": "chyba",
-            "label": "Chybí adresa",
-            "fix": "Doplňte adresu na zakázce (u reklamace na reklamaci).",
-            "blocks": null
-          },
-          {
             "code": "bez_telefonu",
             "level": "overit",
             "label": "Chybí telefon zákazníka",
@@ -273,6 +266,50 @@
         ],
         "blocking": true,
         "blocks": "open",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 810,
+          "type": "placena_oprava",
+          "typeLabel": "Placená oprava",
+          "title": "Placená oprava",
+          "startsAt": "2026-12-10T14:30:00.000Z",
+          "endsAt": "2026-12-10T15:00:00.000Z",
+          "day": "2026-12-10",
+          "orderId": 90222,
+          "complaintId": null,
+          "customer": {
+            "name": "Bartoš Radim",
+            "street": null,
+            "zipcode": null,
+            "city": "Příbram"
+          },
+          "people": [
+            {
+              "id": 5,
+              "name": "Novotný Petr",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": null
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "bez_reklamace",
+            "level": "chyba",
+            "label": "Návštěva nemá reklamaci",
+            "fix": "Montér návštěvu v aplikaci neuzavře a nezapíše výsledek ani vybranou hotovost. V ERP otevřete událost v kalendáři a přiřaďte k ní reklamaci zákazníka; pokud ještě neexistuje, nejdřív ji založte. Montér pak návštěvu uzavře v aplikaci.",
+            "blocks": "close"
+          }
+        ],
+        "blocking": true,
+        "blocks": "close",
         "hint": null
       },
       {
@@ -334,6 +371,50 @@
       },
       {
         "event": {
+          "id": 812,
+          "type": "reklamace",
+          "typeLabel": "Reklamace",
+          "title": "Reklamace",
+          "startsAt": "2026-12-11T15:00:00.000Z",
+          "endsAt": "2026-12-11T16:30:00.000Z",
+          "day": "2026-12-11",
+          "orderId": 89001,
+          "complaintId": 5300,
+          "customer": {
+            "name": "Říha Martin",
+            "street": null,
+            "zipcode": null,
+            "city": "Tábor"
+          },
+          "people": [
+            {
+              "id": 7,
+              "name": "Černá Alena",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": 3400.5
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "reklamace_smazana",
+            "level": "chyba",
+            "label": "Reklamace návštěvy je smazaná",
+            "fix": "Montér návštěvu v aplikaci neuzavře. V ERP otevřete událost v kalendáři a přiřaďte k ní správnou (platnou) reklamaci. Na návštěvě se má vybrat 3 400,50 Kč; bez reklamace je montér nemá kam zapsat.",
+            "blocks": "close"
+          }
+        ],
+        "blocking": true,
+        "blocks": "close",
+        "hint": null
+      },
+      {
+        "event": {
           "id": 805,
           "type": "servis",
           "typeLabel": "Servis",
@@ -368,7 +449,51 @@
             "code": "reklamace_jina_zakazka",
             "level": "chyba",
             "label": "Reklamace patří k jiné zakázce než návštěva",
-            "fix": "Montér návštěvu v aplikaci neuzavře. V ERP opravte zakázku u události nebo u reklamace tak, aby návštěva i reklamace patřily ke stejné zakázce.",
+            "fix": "Montér návštěvu v aplikaci neuzavře. V ERP opravte zakázku u události nebo u reklamace tak, aby návštěva i reklamace patřily ke stejné zakázce. Na návštěvě se má vybrat 1 200 Kč; do opravy je montér nemá kam zapsat.",
+            "blocks": "close"
+          }
+        ],
+        "blocking": true,
+        "blocks": "close",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 811,
+          "type": "servis",
+          "typeLabel": "Servis",
+          "title": "Servis",
+          "startsAt": "2026-12-11T14:00:00.000Z",
+          "endsAt": "2026-12-11T15:30:00.000Z",
+          "day": "2026-12-11",
+          "orderId": 10000001,
+          "complaintId": 12345,
+          "customer": {
+            "name": "Nováková Dagmar",
+            "street": null,
+            "zipcode": null,
+            "city": "Praha"
+          },
+          "people": [
+            {
+              "id": 6,
+              "name": "Malý Tomáš",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": 950
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "reklamace_jina_zakazka",
+            "level": "chyba",
+            "label": "Reklamace patří k jiné zakázce než návštěva",
+            "fix": "Montér návštěvu v aplikaci neuzavře. V ERP opravte zakázku u události nebo u reklamace tak, aby návštěva i reklamace patřily ke stejné zakázce. Na návštěvě se má vybrat 950 Kč; do opravy je montér nemá kam zapsat.",
             "blocks": "close"
           }
         ],
@@ -412,7 +537,7 @@
             "code": "bez_zakazky",
             "level": "chyba",
             "label": "Montáž bez zakázky",
-            "fix": "Montér ji v aplikaci neotevře. V ERP otevřete událost v kalendáři, v poli „Objednávka\" vyhledejte zakázku (číslo, jméno nebo telefon) a uložte.",
+            "fix": "Montér ji v aplikaci neotevře. V ERP otevřete událost v kalendáři, v poli „Objednávka\" vyhledejte zakázku (číslo, jméno nebo telefon) a uložte. Zkontrolujte pak pole „Místo\", výběr zakázky ho přepíše adresou zákazníka.",
             "blocks": "open"
           }
         ],
@@ -448,7 +573,7 @@
           "migrated": false,
           "note": null,
           "origin": null,
-          "amountDue": null
+          "amountDue": 600
         },
         "level": "overit",
         "findings": [

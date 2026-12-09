@@ -7,17 +7,17 @@
     "to": "2026-12-16",
     "today": "2026-12-09",
     "windowDays": 7,
-    "checked": 32,
+    "checked": 35,
     "capped": false,
     "counts": {
-      "chyba": 7,
+      "chyba": 10,
       "overit": 1,
       "info": 1
     },
     "tomorrow": {
       "day": "2026-12-10",
-      "checked": 9,
-      "chyba": 4
+      "checked": 10,
+      "chyba": 5
     },
     "urgent": {
       "today": {
@@ -28,12 +28,12 @@
       },
       "tomorrow": {
         "day": "2026-12-10",
-        "checked": 9,
-        "chyba": 4,
-        "blocking": 3
+        "checked": 10,
+        "chyba": 5,
+        "blocking": 4
       },
-      "red": 4,
-      "blocking": 3
+      "red": 5,
+      "blocking": 4
     },
     "byDay": [
       {
@@ -46,19 +46,19 @@
       },
       {
         "day": "2026-12-10",
-        "checked": 9,
-        "chyba": 4,
+        "checked": 10,
+        "chyba": 5,
         "overit": 0,
         "info": 0,
-        "blocking": 3
+        "blocking": 4
       },
       {
         "day": "2026-12-11",
-        "checked": 7,
-        "chyba": 2,
+        "checked": 9,
+        "chyba": 4,
         "overit": 1,
         "info": 0,
-        "blocking": 2
+        "blocking": 4
       },
       {
         "day": "2026-12-12",
@@ -107,17 +107,17 @@
         "open": "Montér návštěvu v aplikaci neotevře",
         "close": "Montér návštěvu v aplikaci neuzavře"
       },
-      "total": 6,
+      "total": 9,
       "open": 3,
-      "close": 3,
-      "withAmount": 2,
-      "amountDue": 9200
+      "close": 6,
+      "withAmount": 4,
+      "amountDue": 13550.5
     },
     "badge": {
-      "red": 7,
+      "red": 10,
       "limit": 15,
       "show": true,
-      "blocking": 6
+      "blocking": 9
     },
     "levels": {
       "chyba": "Chyba",

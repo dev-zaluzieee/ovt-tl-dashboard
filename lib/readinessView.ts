@@ -63,6 +63,9 @@ export interface ReadinessView {
   blockingSummary: { total: number; amountDue: number; today: number; tomorrow: number; other: number } | null;
   /** Count shown on "Vše" and on a day chip. */
   countOf: (d: Tally) => number;
+  /** Rows shown after the person and checkbox filters, over ALL days (the "Vše" chip). */
+  totalAll: number;
+  /** Rows shown after every filter, incl. the day chip. */
   total: number;
 }
 
@@ -95,18 +98,18 @@ export function buildView(data: MvtReadiness, o: ReadinessViewOptions): Readines
   const otherRows = ofPerson.filter((r) => !(isNew && r.blocking) && (o.all || r.level === 'chyba') && byDay(r));
   const blockingGroups = isNew ? groupByDay(blockRows) : null;
   const otherGroups = groupByDay(otherRows);
-  const blockAll = isNew ? ofPerson.filter((r) => r.blocking) : [];
+  const blockAll = isNew ? ofPerson.filter((r) => r.blocking && byDay(r)) : [];
   const blockingSummary = isNew
     ? {
         total: blockAll.length,
         amountDue: Math.round(blockAll.reduce((s, r) => s + (r.event.amountDue !== null && r.event.amountDue > 0 ? r.event.amountDue : 0), 0) * 100) / 100,
-        today: blockAll.filter((r) => r.event.day === data.today).length,
-        tomorrow: blockAll.filter((r) => data.tomorrow !== null && r.event.day === data.tomorrow.day).length,
-        other: ofPerson.filter((r) => !r.blocking && r.level === 'chyba').length,
+        today: day ? 0 : blockAll.filter((r) => r.event.day === data.today).length,
+        tomorrow: day ? 0 : blockAll.filter((r) => data.tomorrow !== null && r.event.day === data.tomorrow.day).length,
+        other: ofPerson.filter((r) => !r.blocking && r.level === 'chyba' && byDay(r)).length,
       }
     : null;
   const countOf = (d: Tally): number => (o.all ? d.chyba + d.overit + d.info : d.chyba);
-  return { day, ofPerson, days, blockingGroups, otherGroups, ordered: [...blockRows, ...otherRows], blockingSummary, countOf, total: blockRows.length + otherRows.length };
+  return { day, ofPerson, days, blockingGroups, otherGroups, ordered: [...blockRows, ...otherRows], blockingSummary, countOf, totalAll: ofPerson.filter((r) => (isNew && r.blocking) || o.all || r.level === 'chyba').length, total: blockRows.length + otherRows.length };
 }
 
 /**
@@ -114,10 +117,10 @@ export function buildView(data: MvtReadiness, o: ReadinessViewOptions): Readines
  * or day filter; with a filter the neutral text without a count; null = nothing to say (never an overclaim).
  */
 export function noBlockingStrip(data: MvtReadiness, v: ReadinessView, filtered: boolean): { tone: 'green' | 'gray'; text: string } | null {
-  if (data.blocking === null || data.capped || data.checked === 0) return null;
+  if (data.blocking === null || data.blocking.total !== 0 || data.capped || data.checked === 0) return null;
   if (v.blockingGroups === null || v.blockingGroups.length > 0) return null;
   if (filtered || v.day !== '') return { tone: 'gray', text: 'V tomto výběru není žádná návštěva, která nepůjde otevřít nebo uzavřít.' };
-  return { tone: 'green', text: `Žádná návštěva s nálezem, který brání otevření nebo uzavření v aplikaci. Zkontrolováno ${data.checked} návštěv.` };
+  return { tone: 'green', text: `Žádná návštěva s nálezem, který brání otevření nebo uzavření v aplikaci. Zkontrolováno ${data.checked} ${pl(data.checked, 'návštěva', 'návštěvy', 'návštěv')}.` };
 }
 
 // ---- tile and nav mark ----
@@ -188,6 +191,9 @@ export function tileText(b: ReadinessCount | null): TileText | null {
   const lines: string[] = [];
   if (b.blocking > 0) lines.push(`Nepůjde otevřít nebo uzavřít: ${b.blocking} ${pl(b.blocking, 'návštěva', 'návštěvy', 'návštěv')} dnes a v příštích 7 dnech (dnes ${b.todayBlocking}, zítra ${b.tomorrowBlocking}).`);
   const other = Math.max(0, b.red7 - b.blocking);
+  if (b.blocking === 0 && b.gate && other > 0) {
+    return { alert: true, lines: [`${other} ${pl(other, 'návštěva', 'návštěvy', 'návštěv')} s chybou dnes a v příštích 7 dnech. Montér k nim v aplikaci nedostane vše potřebné.`] };
+  }
   if (b.gate && other > 0) lines.push(`Další chyby v podkladech: ${other}.`);
   if (lines.length === 0) {
     if (!b.gate) return null;
@@ -199,6 +205,6 @@ export function tileText(b: ReadinessCount | null): TileText | null {
 /** Tooltip and aria-label of the nav mark; null = no mark. */
 export function badgeText(b: ReadinessCount | null): string | null {
   if (!b || b.urgent < 1) return null;
-  if (b.urgentBlocking === null || b.urgentBlocking < 1) return `${b.urgent} návštěv dnes a zítra s chybou v podkladech`;
-  return `${b.urgent} návštěv dnes a zítra s chybou, z toho ${b.urgentBlocking} nepůjde otevřít nebo uzavřít`;
+  if (b.urgentBlocking === null || b.urgentBlocking < 1) return `${b.urgent} návštěv dnes a zítra s chybou v podkladech`; // the former text, verbatim
+  return `${b.urgent} ${pl(b.urgent, 'návštěva', 'návštěvy', 'návštěv')} dnes a zítra s chybou, z toho ${b.urgentBlocking} nepůjde otevřít nebo uzavřít`;
 }
