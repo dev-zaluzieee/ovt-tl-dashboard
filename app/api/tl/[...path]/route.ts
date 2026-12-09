@@ -45,7 +45,7 @@ async function handle(request: NextRequest, ctx: { params: Promise<{ path: strin
   for (const key of route.query ?? []) {
     const value = request.nextUrl.searchParams.get(key);
     if (value === null) continue;
-    if (!validQueryValue(key, value)) return fail(400, 'Neplatný parametr požadavku.', 'BAD_QUERY');
+    if (!validQueryValue(key, value, path.join('/'))) return fail(400, 'Neplatný parametr požadavku.', 'BAD_QUERY');
     query[key] = value;
   }
 

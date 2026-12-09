@@ -84,7 +84,7 @@ const ID_RE = /^[1-9][0-9]{0,15}$/;
 const INT_RE = /^[0-9]{1,5}$/;
 
 /** Validates one forwarded query value; false = refuse (the request is answered 400, nothing reaches the backend). */
-export function validQueryValue(key: string, value: string): boolean {
+export function validQueryValue(key: string, value: string, path?: string): boolean {
   switch (key) {
     case 'date':
     case 'from':
@@ -108,6 +108,8 @@ export function validQueryValue(key: string, value: string): boolean {
     case 'side':
       return value === 'ovt' || value === 'mvt' || value === 'all';
     case 'scope':
+      // the people route takes the kind of the page (work | history), the search route the side (ovt | mvt | all)
+      if (path === 'people') return value === 'work' || value === 'history';
       return value === 'ovt' || value === 'mvt' || value === 'all';
     case 'kind':
     case 'status':
