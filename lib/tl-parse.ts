@@ -18,6 +18,8 @@ import type {
   MvtMontazClaims,
   MvtOverview,
   MvtReadiness,
+  ReadinessBlocks,
+  ReadinessBlockingSummary,
   ReadinessDay,
   ReadinessFinding,
   ReadinessLevel,
@@ -492,6 +494,33 @@ function intOrNull(o: Obj, k: string): number | null {
   return typeof o[k] === 'number' && Number.isFinite(o[k] as number) ? (o[k] as number) : null;
 }
 
+function readinessBlocks(v: unknown): ReadinessBlocks {
+  return v === 'open' || v === 'close' ? v : null;
+}
+function numOr(o: Obj, k: string, d: number): number {
+  return typeof o[k] === 'number' && Number.isFinite(o[k] as number) ? (o[k] as number) : d;
+}
+function numOrNull(o: Obj, k: string): number | null {
+  return typeof o[k] === 'number' && Number.isFinite(o[k] as number) ? (o[k] as number) : null;
+}
+const BLOCKING_LABEL = 'Nepůjde otevřít nebo uzavřít';
+
+/** Every field is optional: an older backend sends none of them (then null = "unknown", never "nothing blocks"). */
+function parseBlockingSummary(v: unknown): ReadinessBlockingSummary | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const b = v as Obj;
+  const k = b.kinds && typeof b.kinds === 'object' ? (b.kinds as Obj) : {};
+  return {
+    label: typeof b.label === 'string' && b.label !== '' ? b.label : BLOCKING_LABEL,
+    kinds: { open: typeof k.open === 'string' ? k.open : 'Montér návštěvu v aplikaci neotevře', close: typeof k.close === 'string' ? k.close : 'Montér návštěvu v aplikaci neuzavře' },
+    total: numOr(b, 'total', 0),
+    open: numOr(b, 'open', 0),
+    close: numOr(b, 'close', 0),
+    withAmount: numOr(b, 'withAmount', 0),
+    amountDue: numOr(b, 'amountDue', 0),
+  };
+}
+
 function parseReadinessRow(v: unknown, where: string): ReadinessRow {
   const o = obj(v, where);
   const e = obj(o.event, `${where}.event`);
@@ -509,7 +538,7 @@ function parseReadinessRow(v: unknown, where: string): ReadinessRow {
       day: str(e, 'day', ew),
       orderId: intOrNull(e, 'orderId'),
       complaintId: intOrNull(e, 'complaintId'),
-      customer: { name: typeof customer.name === 'string' ? customer.name : null, city: typeof customer.city === 'string' ? customer.city : null },
+      customer: { name: typeof customer.name === 'string' ? customer.name : null, street: typeof customer.street === 'string' ? customer.street : null, zipcode: typeof customer.zipcode === 'string' ? customer.zipcode : null, city: typeof customer.city === 'string' ? customer.city : null },
       people: arr(e.people, `${ew}.people`).map((p, i) => {
         const po = obj(p, `${ew}.people[${i}]`);
         return { id: num(po, 'id', `${ew}.people[${i}]`), name: typeof po.name === 'string' ? po.name : null, source: typeof po.source === 'string' ? po.source : 'owner' };
@@ -517,11 +546,15 @@ function parseReadinessRow(v: unknown, where: string): ReadinessRow {
       orderStatusLabel: typeof e.orderStatusLabel === 'string' ? e.orderStatusLabel : null,
       migrated: e.migrated === true,
       note: typeof e.note === 'string' && e.note.trim() !== '' ? e.note : null,
+      origin: typeof e.origin === 'string' && e.origin !== '' ? e.origin : null,
+      amountDue: numOrNull(e, 'amountDue'),
     },
     level: readinessLevel(o, 'level', where),
+    blocking: o.blocking === true,
+    blocks: o.blocking === true ? readinessBlocks(o.blocks) : null,
     findings: list(o.findings, `${where}.findings`, (x, w): ReadinessFinding => {
       const f = obj(x, w);
-      return { code: str(f, 'code', w), level: readinessLevel(f, 'level', w), label: str(f, 'label', w), fix: typeof f.fix === 'string' ? f.fix : '' };
+      return { code: str(f, 'code', w), level: readinessLevel(f, 'level', w), label: str(f, 'label', w), fix: typeof f.fix === 'string' ? f.fix : '', blocks: readinessBlocks(f.blocks) };
     }),
     hint: hint ? { otherOrderIds: arr(hint.otherOrderIds, `${where}.hint.otherOrderIds`).filter((n): n is number => typeof n === 'number'), otherOrders: num(hint, 'otherOrders', `${where}.hint`), parentFirst: hint.parentFirst === true } : null,
   };
@@ -534,13 +567,13 @@ export function parseReadiness(v: unknown): MvtReadiness {
   const levelsRaw = o.levels && typeof o.levels === 'object' ? (o.levels as Obj) : {};
   const levels = { chyba: typeof levelsRaw.chyba === 'string' ? levelsRaw.chyba : 'Chyba', overit: typeof levelsRaw.overit === 'string' ? levelsRaw.overit : 'K ověření', info: typeof levelsRaw.info === 'string' ? levelsRaw.info : 'Informace' };
   const head = { available, testMode: o.testMode === true, from: str(o, 'from', 'readiness'), to: str(o, 'to', 'readiness'), today: str(o, 'today', 'readiness'), windowDays: num(o, 'windowDays', 'readiness'), levels };
-  if (!available) return { ...head, checked: 0, capped: false, counts: null, tomorrow: null, urgent: null, byDay: [], badge: null, rows: [] };
+  if (!available) return { ...head, checked: 0, capped: false, counts: null, tomorrow: null, urgent: null, byDay: [], badge: null, blocking: null, rows: [] };
   const c = obj(o.counts, 'readiness.counts');
   const t = obj(o.tomorrow, 'readiness.tomorrow');
   const b = o.badge === null || o.badge === undefined ? null : obj(o.badge, 'readiness.badge');
   const dayCount = (x: unknown, w: string) => {
     const d = obj(x, w);
-    return { day: str(d, 'day', w), checked: num(d, 'checked', w), chyba: num(d, 'chyba', w) };
+    return { day: str(d, 'day', w), checked: num(d, 'checked', w), chyba: num(d, 'chyba', w), blocking: numOrNull(d, 'blocking') };
   };
   const u = o.urgent === null || o.urgent === undefined ? null : obj(o.urgent, 'readiness.urgent');
   return {
@@ -549,12 +582,13 @@ export function parseReadiness(v: unknown): MvtReadiness {
     capped: o.capped === true,
     counts: { chyba: num(c, 'chyba', 'readiness.counts'), overit: num(c, 'overit', 'readiness.counts'), info: num(c, 'info', 'readiness.counts') },
     tomorrow: { day: str(t, 'day', 'readiness.tomorrow'), checked: num(t, 'checked', 'readiness.tomorrow'), chyba: num(t, 'chyba', 'readiness.tomorrow') },
-    urgent: u ? { today: dayCount(u.today, 'readiness.urgent.today'), tomorrow: dayCount(u.tomorrow, 'readiness.urgent.tomorrow'), red: num(u, 'red', 'readiness.urgent') } : null,
+    urgent: u ? { today: dayCount(u.today, 'readiness.urgent.today'), tomorrow: dayCount(u.tomorrow, 'readiness.urgent.tomorrow'), red: num(u, 'red', 'readiness.urgent'), blocking: numOrNull(u, 'blocking') } : null,
     byDay: list(o.byDay, 'readiness.byDay', (x, w): ReadinessDay => {
       const d = obj(x, w);
-      return { day: str(d, 'day', w), checked: num(d, 'checked', w), chyba: num(d, 'chyba', w), overit: num(d, 'overit', w), info: num(d, 'info', w) };
+      return { day: str(d, 'day', w), checked: num(d, 'checked', w), chyba: num(d, 'chyba', w), overit: num(d, 'overit', w), info: num(d, 'info', w), blocking: numOr(d, 'blocking', 0) };
     }),
-    badge: b ? { red: num(b, 'red', 'readiness.badge'), limit: num(b, 'limit', 'readiness.badge'), show: bool(b, 'show', 'readiness.badge') } : null,
+    badge: b ? { red: num(b, 'red', 'readiness.badge'), limit: num(b, 'limit', 'readiness.badge'), show: bool(b, 'show', 'readiness.badge'), blocking: numOrNull(b, 'blocking') } : null,
+    blocking: parseBlockingSummary(o.blocking),
     rows: o.rows === undefined ? [] : list(o.rows, 'readiness.rows', parseReadinessRow),
   };
 }

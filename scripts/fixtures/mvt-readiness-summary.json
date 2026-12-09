@@ -3,97 +3,121 @@
   "data": {
     "available": true,
     "testMode": false,
-    "from": "2026-11-19",
-    "to": "2026-11-26",
-    "today": "2026-11-19",
+    "from": "2026-12-09",
+    "to": "2026-12-16",
+    "today": "2026-12-09",
     "windowDays": 7,
-    "checked": 4,
+    "checked": 32,
     "capped": false,
     "counts": {
-      "chyba": 2,
+      "chyba": 7,
       "overit": 1,
-      "info": 0
+      "info": 1
     },
     "tomorrow": {
-      "day": "2026-11-20",
-      "checked": 2,
-      "chyba": 1
+      "day": "2026-12-10",
+      "checked": 9,
+      "chyba": 4
     },
     "urgent": {
       "today": {
-        "day": "2026-11-19",
-        "checked": 0,
-        "chyba": 0
+        "day": "2026-12-09",
+        "checked": 3,
+        "chyba": 0,
+        "blocking": 0
       },
       "tomorrow": {
-        "day": "2026-11-20",
-        "checked": 2,
-        "chyba": 1
+        "day": "2026-12-10",
+        "checked": 9,
+        "chyba": 4,
+        "blocking": 3
       },
-      "red": 1
+      "red": 4,
+      "blocking": 3
     },
     "byDay": [
       {
-        "day": "2026-11-19",
-        "checked": 0,
+        "day": "2026-12-09",
+        "checked": 3,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-20",
-        "checked": 2,
-        "chyba": 1,
+        "day": "2026-12-10",
+        "checked": 9,
+        "chyba": 4,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 3
       },
       {
-        "day": "2026-11-21",
-        "checked": 2,
-        "chyba": 1,
+        "day": "2026-12-11",
+        "checked": 7,
+        "chyba": 2,
         "overit": 1,
-        "info": 0
+        "info": 0,
+        "blocking": 2
       },
       {
-        "day": "2026-11-22",
+        "day": "2026-12-12",
+        "checked": 6,
+        "chyba": 1,
+        "overit": 0,
+        "info": 1,
+        "blocking": 1
+      },
+      {
+        "day": "2026-12-13",
         "checked": 0,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-23",
-        "checked": 0,
+        "day": "2026-12-14",
+        "checked": 4,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-24",
-        "checked": 0,
+        "day": "2026-12-15",
+        "checked": 2,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-25",
-        "checked": 0,
+        "day": "2026-12-16",
+        "checked": 1,
         "chyba": 0,
         "overit": 0,
-        "info": 0
-      },
-      {
-        "day": "2026-11-26",
-        "checked": 0,
-        "chyba": 0,
-        "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       }
     ],
+    "blocking": {
+      "label": "Nepůjde otevřít nebo uzavřít",
+      "kinds": {
+        "open": "Montér návštěvu v aplikaci neotevře",
+        "close": "Montér návštěvu v aplikaci neuzavře"
+      },
+      "total": 6,
+      "open": 3,
+      "close": 3,
+      "withAmount": 2,
+      "amountDue": 9200
+    },
     "badge": {
-      "red": 2,
+      "red": 7,
       "limit": 15,
-      "show": true
+      "show": true,
+      "blocking": 6
     },
     "levels": {
       "chyba": "Chyba",

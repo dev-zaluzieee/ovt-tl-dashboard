@@ -487,7 +487,12 @@ export interface ReadinessFinding {
   level: ReadinessLevel;
   label: string;
   fix: string;
+  /** What the finding stops the fitter from doing in the app; null = nothing (and every finding of an older backend). */
+  blocks: ReadinessBlocks;
 }
+
+/** `open` = the fitter cannot get or open the visit, `close` = he cannot close it. */
+export type ReadinessBlocks = 'open' | 'close' | null;
 
 export interface ReadinessRow {
   event: {
@@ -500,16 +505,24 @@ export interface ReadinessRow {
     day: string;
     orderId: number | null;
     complaintId: number | null;
-    customer: { name: string | null; city: string | null };
+    customer: { name: string | null; street: string | null; zipcode: string | null; city: string | null };
     people: Array<{ id: number; name: string | null; source: string }>;
     orderStatusLabel: string | null;
     /** Taken over from the old system. */
     migrated: boolean;
     /** First 120 characters of the visit note, plain text. */
     note: string | null;
+    /** `calendar_events.origin` (`zakazka` = a servis projected from an order); null from an older backend. */
+    origin: string | null;
+    /** Cash due on the visit (claim visits only); null for a montáž and from an older backend. */
+    amountDue: number | null;
   };
   level: ReadinessLevel;
   findings: ReadinessFinding[];
+  /** Some finding blocks the fitter. False from an older backend. */
+  blocking: boolean;
+  /** `open` wins over `close`; null when not blocking. */
+  blocks: ReadinessBlocks;
   hint: { otherOrderIds: number[]; otherOrders: number; parentFirst: boolean } | null;
 }
 
@@ -519,6 +532,19 @@ export interface ReadinessDay {
   chyba: number;
   overit: number;
   info: number;
+  /** Rows of the day with a blocking finding (included in `chyba`); 0 from an older backend. */
+  blocking: number;
+}
+
+/** The priority group over the whole answer. `null` in `MvtReadiness.blocking` = an older backend that does not know it (never "nothing blocks"). */
+export interface ReadinessBlockingSummary {
+  label: string;
+  kinds: { open: string; close: string };
+  total: number;
+  open: number;
+  close: number;
+  withAmount: number;
+  amountDue: number;
 }
 
 /** `available: false` = the read failed or the breaker is open (rows empty, counts null): the page shows an amber line, the badge hides. */
@@ -535,10 +561,18 @@ export interface MvtReadiness {
   counts: Record<ReadinessLevel, number> | null;
   tomorrow: { day: string; checked: number; chyba: number } | null;
   /** Today + tomorrow: `red` = visits with a red finding on those two days (nav mark, no gate). Null when unavailable. */
-  urgent: { today: { day: string; checked: number; chyba: number }; tomorrow: { day: string; checked: number; chyba: number }; red: number } | null;
+  urgent: {
+    today: { day: string; checked: number; chyba: number; blocking: number | null };
+    tomorrow: { day: string; checked: number; chyba: number; blocking: number | null };
+    red: number;
+    /** Blocking rows of today + tomorrow (included in `red`); null from an older backend. */
+    blocking: number | null;
+  } | null;
   byDay: ReadinessDay[];
   /** Release gate (default window only): `show` = badge and tile may be shown. */
-  badge: { red: number; limit: number; show: boolean } | null;
+  badge: { red: number; limit: number; show: boolean; /** Blocking rows (included in `red`); null from an older backend. */ blocking: number | null } | null;
+  /** The priority group "Nepůjde otevřít nebo uzavřít"; null from an older backend and when unavailable. */
+  blocking: ReadinessBlockingSummary | null;
   levels: Record<ReadinessLevel, string>;
   rows: ReadinessRow[];
 }

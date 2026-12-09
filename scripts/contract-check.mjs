@@ -22,7 +22,7 @@ const load = async (rel) => {
   fs.writeFileSync(path.join(tmp, `${name}.mjs`), code);
   return name;
 };
-const names = ['tl-parse', 'tl-errors', 'tl-routes', 'safe-callback', 'portal-access', 'csrf', 'links', 'format', 'dayGrid', 'call-grant', 'escalations', 'cash', 'cash-routes', 'finance-url', 'reopen-request', 'startText'];
+const names = ['tl-parse', 'tl-errors', 'tl-routes', 'safe-callback', 'portal-access', 'csrf', 'links', 'format', 'dayGrid', 'call-grant', 'escalations', 'cash', 'cash-routes', 'finance-url', 'reopen-request', 'startText', 'readinessView'];
 for (const n of names) await load(`lib/${n}.ts`);
 const imp = (n) => import(pathToFileURL(path.join(tmp, `${n}.mjs`)).href);
 const P = await imp('tl-parse');
@@ -34,6 +34,7 @@ const { checkCsrf } = await imp('csrf');
 const L = await imp('links');
 const F = await imp('format');
 const { startText } = await imp('startText');
+const V = await imp('readinessView');
 const G = await imp('dayGrid');
 const ES = await imp('escalations');
 const C = await imp('cash');
@@ -189,8 +190,8 @@ check('fitters\' reopen requests: overview block, day view line, reopened list f
   const page = fs.readFileSync(path.join(root, 'app/components/mvt/MvtReopensClient.tsx'), 'utf8');
   eq(/if \(!expiry\) return null;/.test(page), true, 'the chip is drawn only when expiry is set');
 });
-check('readiness: recorded answer (rows, findings, hint, gate) and the unavailable answer parse; a bad level or a missing field is refused', () => {
-  const d = P.parseReadiness(data('mvt-readiness'));
+check('readiness: OLD backend answer (rows, findings, hint, gate) and the unavailable answer parse; a bad level or a missing field is refused', () => {
+  const d = P.parseReadiness(data('mvt-readiness-old-backend'));
   eq(d.available, true, 'available'); eq(d.windowDays, 7, 'window'); eq(d.checked, 4, 'checked counts the visits without a finding'); eq(d.counts.chyba, 2, 'red rows'); eq(d.byDay.length, 8, 'days of the window');
   eq(d.tomorrow.chyba, 1, 'tomorrow'); eq(d.badge.show, true, 'gate'); eq(d.badge.limit, 15, 'gate limit'); eq(d.testMode, false, 'testMode');
   const trigger = d.rows.find((r) => r.event.id === 2);
@@ -200,8 +201,8 @@ check('readiness: recorded answer (rows, findings, hint, gate) and the unavailab
   eq(noFiles.label, 'Montáž nemá žádné přílohy', 'no preparation files: label'); eq(noFiles.level, 'overit', 'no preparation files: amber, not a blocker');
   const u = P.parseReadiness(data('mvt-readiness-unavailable'));
   eq(u.available, false, 'unavailable'); eq(u.rows.length, 0, 'no rows'); eq(u.counts, null, 'no counts'); eq(u.badge, null, 'no badge');
-  const bad = fx('mvt-readiness').data; bad.rows[0].level = 'zelena'; throws(() => P.parseReadiness(bad), 'unknown level');
-  const bad2 = fx('mvt-readiness').data; delete bad2.counts; throws(() => P.parseReadiness(bad2), 'no counts');
+  const bad = fx('mvt-readiness-old-backend').data; bad.rows[0].level = 'zelena'; throws(() => P.parseReadiness(bad), 'unknown level');
+  const bad2 = fx('mvt-readiness-old-backend').data; delete bad2.counts; throws(() => P.parseReadiness(bad2), 'no counts');
 });
 check('action with steps: done, and a failure that arrives as HTTP 200', () => {
   const d = P.parseAction(data('action-done'));
@@ -424,12 +425,87 @@ check('BFF allow-list: open routes', () => {
   const allowed = [['GET', 'meta'], ['GET', 'people'], ['GET', 'search'], ['GET', 'ovt/day'], ['POST', 'ovt/orders/10000001/b2b'], ['GET', 'ovt/problems'], ['POST', 'ovt/problems/close'], ['POST', 'ovt/problems/nedopadlo'], ['GET', 'ovt/results'], ['GET', 'ovt/results/visits'], ['GET', 'mvt/day'], ['GET', 'mvt/overview'], ['GET', 'mvt/readiness'], ['GET', 'mvt/missing'], ['POST', 'mvt/missing/close'], ['GET', 'mvt/reopens'], ['POST', 'mvt/events/5/reopen'], ['GET', 'mvt/reopen-requests'], ['POST', 'mvt/reopen-requests/5/approve'], ['POST', 'mvt/reopen-requests/5/decline'], ['GET', 'mvt/escalations'], ['POST', 'mvt/escalations/5/resolve'], ['GET', 'mvt/doplatek'], ['POST', 'mvt/doplatek/resolve'], ['GET', 'mvt/rescues'], ['GET', 'mvt/montaz-claims'], ['GET', 'mvt/submissions'], ['GET', 'mvt/submissions/7'], ['POST', 'resolutions/3/undo'], ['GET', 'calls/search'], ['GET', 'review-qr'], ['PUT', 'review-qr/settings'], ['PUT', 'review-qr/defaults'], ['PUT', 'review-qr/regions'], ['POST', 'review-qr/targets'], ['PUT', 'review-qr/targets/4'], ['DELETE', 'review-qr/targets/4'], ['GET', 'review-qr/prompts']];
   for (const [m, p] of allowed) if (!R.matchRoute(m, p.split('/'))) throw new Error(`${m} ${p} should be open`);
 });
-check('readiness: urgent (today + tomorrow) and the light summary answer without rows', () => {
-  const d = P.parseReadiness(data('mvt-readiness'));
+check('readiness: OLD backend urgent (today + tomorrow) and the light summary answer without rows', () => {
+  const d = P.parseReadiness(data('mvt-readiness-old-backend'));
   eq(d.urgent.red, 1, 'urgent red'); eq(d.urgent.today.day, '2026-11-19', 'today'); eq(d.urgent.tomorrow.chyba, 1, 'tomorrow red');
-  const s = P.parseReadiness(data('mvt-readiness-summary'));
+  const s = P.parseReadiness(data('mvt-readiness-summary-old-backend'));
   eq(s.rows.length, 0, 'no rows in the summary'); eq(s.urgent.red, 1, 'summary urgent'); eq(s.badge.show, true, 'summary gate'); eq(s.counts.chyba, 2, 'summary counts');
   eq(P.parseReadiness(data('mvt-readiness-unavailable')).urgent, null, 'unavailable has no urgent');
+});
+
+check('readiness: old backend answer parses with no blocking at all (null / false / 0), never a statement that nothing blocks', () => {
+  const d = P.parseReadiness(data('mvt-readiness-old-backend'));
+  eq(d.blocking, null, 'no top-level blocking'); eq(d.badge.blocking, null, 'badge.blocking'); eq(d.urgent.blocking, null, 'urgent.blocking');
+  eq(d.rows.every((r) => r.blocking === false && r.blocks === null && r.findings.every((f) => f.blocks === null)), true, 'rows are not blocking');
+  eq(d.rows.every((r) => r.event.amountDue === null && r.event.origin === null && r.event.customer.street === null && r.event.customer.zipcode === null), true, 'new event fields are null');
+  eq(d.byDay.every((x) => x.blocking === 0), true, 'byDay.blocking 0');
+  const v = V.buildView(d, { person: '', all: true, day: '' });
+  eq(v.blockingGroups, null, 'no top section'); eq(v.blockingSummary, null, 'no summary line'); eq(v.otherGroups.reduce((n, g) => n + g.rows.length, 0), 3, 'all rows in the one section');
+  eq(V.noBlockingStrip(d, v, false), null, 'no green strip for an old backend');
+  const v2 = V.buildView(d, { person: '', all: false, day: '' }); eq(v2.total, 2, 'default view: red rows only');
+});
+check('readiness: new backend answer (blocking, amounts, address, kinds) parses; unknown codes and missing optional fields do not throw', () => {
+  const d = P.parseReadiness(data('mvt-readiness'));
+  eq(d.blocking.total, 6, 'blocking total'); eq(d.blocking.open, 3, 'open'); eq(d.blocking.close, 3, 'close'); eq(d.blocking.withAmount, 2, 'withAmount'); eq(d.blocking.amountDue, 9200, 'amountDue'); eq(d.blocking.label, 'Nepůjde otevřít nebo uzavřít', 'label');
+  eq(d.badge.blocking, 6, 'badge.blocking'); eq(d.urgent.blocking, 3, 'urgent.blocking'); eq(d.urgent.tomorrow.blocking, 3, 'tomorrow blocking'); eq(d.byDay[1].blocking, 3, 'byDay blocking');
+  const r = d.rows.find((x) => x.event.id === 801);
+  eq(r.blocking, true, 'row blocking'); eq(r.blocks, 'close', 'kind'); eq(r.event.amountDue, 8000, 'amount'); eq(r.event.customer.street, 'Lipová 12', 'street'); eq(r.event.customer.zipcode, '280 02', 'zip'); eq(r.findings[0].blocks, 'close', 'finding kind');
+  eq(d.rows.find((x) => x.event.id === 803).blocks, 'open', 'open kind'); eq(d.rows.find((x) => x.event.id === 802).event.origin, 'zakazka', 'origin');
+  const m = fx('mvt-readiness').data;
+  m.rows[0].findings.push({ code: 'neznamy_kod', level: 'info', label: 'Nový nález', blocks: 'zvláštní' }); delete m.rows[1].event.customer; m.rows[1].event.customer = {}; delete m.rows[2].event.amountDue; delete m.rows[2].blocks; m.blocking = {};
+  const q = P.parseReadiness(m);
+  eq(q.rows[0].findings[1].blocks, null, 'unknown kind is null'); eq(q.rows[1].event.customer.street, null, 'missing customer fields'); eq(q.blocking.total, 0, 'empty blocking object: defaults');
+  const bad = fx('mvt-readiness').data; bad.rows[0].findings[0].level = 'zelena'; throws(() => P.parseReadiness(bad), 'unknown level still refused');
+  const un = P.parseReadiness(data('mvt-readiness-unavailable')); eq(un.blocking, null, 'unavailable: no blocking');
+});
+check('readiness view: server order kept, two sections, person and day filter, counts without double counting', () => {
+  const d = P.parseReadiness(data('mvt-readiness'));
+  const v = V.buildView(d, { person: '', all: false, day: '' });
+  const ids = (gs) => gs.flatMap((g) => g.rows.map((r) => r.event.id));
+  eq(JSON.stringify(ids(v.blockingGroups)), '[801,802,803,805,804,809]', 'top section keeps the server order (amount first inside the day)');
+  eq(JSON.stringify(ids(v.otherGroups)), '[806]', 'other red rows; amber and grey are behind the checkbox');
+  eq(JSON.stringify(v.ordered.map((r) => r.event.id)), '[801,802,803,805,804,809,806]', 'order of Předchozí / Další');
+  const all = V.buildView(d, { person: '', all: true, day: '' }); eq(JSON.stringify(ids(all.otherGroups)), '[806,807,808]', 'checkbox adds amber and grey to the second section only'); eq(ids(all.blockingGroups).length, 6, 'top section unchanged by the checkbox');
+  eq(v.blockingSummary.total, 6, 'summary total'); eq(v.blockingSummary.amountDue, 9200, 'summary amount'); eq(v.blockingSummary.today, 0, 'today'); eq(v.blockingSummary.tomorrow, 3, 'tomorrow'); eq(v.blockingSummary.other, 1, 'other red = chyba - blocking');
+  eq(V.otherRed(d.byDay[1]), 1, 'day header: s chybou = chyba - blocking');
+  const dayV = V.buildView(d, { person: '', all: false, day: '2026-12-11' }); eq(JSON.stringify(ids(dayV.blockingGroups)), '[805,804]', 'day filter'); eq(dayV.day, '2026-12-11', 'day applied');
+  eq(V.buildView(d, { person: '', all: false, day: '1999-01-01' }).day, '', 'a day that is not in the answer = all days');
+  const pv = V.buildView(d, { person: '6', all: false, day: '' }); eq(JSON.stringify(ids(pv.blockingGroups)), '[802,805]', 'person filter on the top section'); eq(pv.blockingSummary.total, 2, 'person summary'); eq(pv.blockingSummary.amountDue, 1200, 'person amount'); eq(pv.days.find((x) => x.day === '2026-12-10').blocking, 1, 'person tally');
+  eq(V.dayLabel('2026-12-10'), 'Čt 10. 12.', 'day label');
+});
+check('readiness strip: only for a new, uncut, unfiltered answer; a filter gets the neutral text; never for an old backend', () => {
+  const d = P.parseReadiness(data('mvt-readiness'));
+  const clean = { ...d, rows: d.rows.filter((r) => !r.blocking), blocking: { ...d.blocking, total: 0 } };
+  const v = (o, x = clean) => V.buildView(x, { person: '', all: false, day: '', ...o });
+  const s = V.noBlockingStrip(clean, v({}), false); eq(s.tone, 'green', 'green'); eq(/Zkontrolováno 32 návštěv/.test(s.text), true, 'with the checked count'); eq(/^Žádná návštěva s nálezem, který brání otevření nebo uzavření v aplikaci\./.test(s.text), true, 'wording');
+  eq(V.noBlockingStrip({ ...clean, capped: true }, v({}, { ...clean, capped: true }), false), null, 'capped: no strip');
+  const f = V.noBlockingStrip(clean, v({ person: '5' }), true); eq(f.tone, 'gray', 'filtered: neutral'); eq(/Zkontrolováno/.test(f.text), false, 'no count when filtered');
+  eq(V.noBlockingStrip(d, v({}, d), false), null, 'blocking rows exist: no strip');
+  const old = P.parseReadiness(data('mvt-readiness-old-backend')); eq(V.noBlockingStrip(old, V.buildView(old, { person: '', all: false, day: '' }), false), null, 'old backend: none');
+});
+check('readiness page source: one-line rows, stable dialog close, Přehled dne text only for an open visit', () => {
+  const page = fs.readFileSync(path.join(root, 'app/components/mvt/MvtReadinessClient.tsx'), 'utf8');
+  eq(/table-fixed/.test(page) && /<colgroup>/.test(page) && /min-w-\[75\.5rem\]/.test(page), true, 'fixed table with colgroup and a minimum width');
+  eq(/const rowH = density === 'compact' \? 'h-8' : 'h-10'/.test(page), true, 'one height class per density');
+  eq((page.match(/className=\{`\$\{rowH\} /g) ?? []).length >= 3, true, 'data, day and section rows use it');
+  eq(/onClose=\{closeDialog\}/.test(page) && /useCallback\(\(\) => \{\s*const id = openIdRef/.test(page), true, 'the dialog gets a stable close callback');
+  eq(/flex-wrap|whitespace-normal/.test(page.slice(page.indexOf('function dataRow'), page.indexOf('function sectionRows'))), false, 'no wrapping classes in a data row');
+  const day = fs.readFileSync(path.join(root, 'app/components/mvt/MvtDayClient.tsx'), 'utf8');
+  eq(/servis_ze_zakazky' && \(e\.state\.closed \?/.test(day), true, 'Přehled dne: the amber text only when the visit is not closed');
+});
+check('readiness tile and nav mark: new backend (blocking line, no gate), old backend (exactly the former text), unavailable', () => {
+  const nw = V.readinessCountOf(P.parseReadiness(data('mvt-readiness-summary')));
+  const t = V.tileText(nw);
+  eq(t.lines[0], 'Nepůjde otevřít nebo uzavřít: 6 návštěv dnes a v příštích 7 dnech (dnes 0, zítra 3).', 'line 1'); eq(t.lines[1], 'Další chyby v podkladech: 1.', 'line 2 = red - blocking'); eq(t.alert, true, 'red border');
+  eq(V.tileText({ ...nw, gate: false }).lines.length, 1, 'gate hides only line 2'); eq(V.tileText({ ...nw, gate: false, red7: 40 }).lines[0].startsWith('Nepůjde otevřít nebo uzavřít: 6'), true, 'line 1 without the gate');
+  eq(V.tileText({ ...nw, blocking: 0, red7: 0, gate: true }).lines[0], 'Žádná z 32 naplánovaných návštěv dnes a v příštích 7 dnech nemá chybu v datech.', 'new backend, nothing red: the green text');
+  eq(V.tileText({ ...nw, blocking: 0, red7: 20, gate: false }), null, 'nothing blocks but the gate is shut: no tile');
+  eq(V.badgeText(nw), '4 návštěv dnes a zítra s chybou, z toho 3 nepůjde otevřít nebo uzavřít', 'badge tooltip');
+  const old = V.readinessCountOf(P.parseReadiness(data('mvt-readiness-summary-old-backend')));
+  eq(old.blocking, null, 'old: blocking null'); eq(old.urgentBlocking, null, 'old: urgent blocking null');
+  eq(V.tileText(old).lines.join('|'), '2 návštěvy s chybou dnes a v příštích 7 dnech. Montér k nim v aplikaci nedostane vše potřebné. Dnes a zítra: 1 (dnes 0, zítra 1).', 'old tile text unchanged');
+  eq(V.tileText({ ...old, gate: false }), null, 'old: gate hides the tile'); eq(V.badgeText(old), '1 návštěv dnes a zítra s chybou v podkladech', 'old badge text unchanged'); eq(/nepůjde|0/.test(V.badgeText(old).replace('1 ', '')), false, 'old badge never says 0 blocking');
+  eq(V.readinessCountOf(P.parseReadiness(data('mvt-readiness-unavailable'))), null, 'unavailable: nothing');
 });
 check('readiness route: only the days parameter is forwarded, its value is a small integer', () => {
   const r = R.matchRoute('GET', ['mvt', 'readiness']);

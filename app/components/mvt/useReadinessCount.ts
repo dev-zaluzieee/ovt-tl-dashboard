@@ -3,19 +3,10 @@
 import { tlGet } from '@/lib/tl-api';
 import { parseReadiness } from '@/lib/tl-parse';
 import type { MvtReadiness } from '@/lib/types';
+import { readinessCountOf, type ReadinessCount } from '@/lib/readinessView';
 import { useLoad } from '@/app/components/ui/useLoad';
 
-export interface ReadinessCount {
-  /** Visits with a RED finding today or tomorrow (the nav mark; no gate). */
-  urgent: number;
-  /** Red visits of today + 7 days, and whether the release gate lets the tile show them. */
-  red7: number;
-  gate: boolean;
-  checked: number;
-  /** Today and tomorrow, for the tile text. */
-  todayRed: number;
-  tomorrowRed: number;
-}
+export type { ReadinessCount };
 
 /**
  * The count of the nav mark and of the tile: its OWN fetch (the light `summary=1` answer, no rows) with its own catch, so a failure (old backend, ERP
@@ -33,13 +24,5 @@ export function useReadinessCount(): ReadinessCount | null {
     },
     { refreshMs: 120_000 },
   );
-  if (!data || !data.available || data.checked === 0 || !data.urgent) return null;
-  return {
-    urgent: data.urgent.red,
-    red7: data.badge ? data.badge.red : data.counts?.chyba ?? 0,
-    gate: !!data.badge && data.badge.show,
-    checked: data.checked,
-    todayRed: data.urgent.today.chyba,
-    tomorrowRed: data.urgent.tomorrow.chyba,
-  };
+  return readinessCountOf(data ?? null);
 }

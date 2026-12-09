@@ -3,97 +3,121 @@
   "data": {
     "available": true,
     "testMode": false,
-    "from": "2026-11-19",
-    "to": "2026-11-26",
-    "today": "2026-11-19",
+    "from": "2026-12-09",
+    "to": "2026-12-16",
+    "today": "2026-12-09",
     "windowDays": 7,
-    "checked": 4,
+    "checked": 32,
     "capped": false,
     "counts": {
-      "chyba": 2,
+      "chyba": 7,
       "overit": 1,
-      "info": 0
+      "info": 1
     },
     "tomorrow": {
-      "day": "2026-11-20",
-      "checked": 2,
-      "chyba": 1
+      "day": "2026-12-10",
+      "checked": 9,
+      "chyba": 4
     },
     "urgent": {
       "today": {
-        "day": "2026-11-19",
-        "checked": 0,
-        "chyba": 0
+        "day": "2026-12-09",
+        "checked": 3,
+        "chyba": 0,
+        "blocking": 0
       },
       "tomorrow": {
-        "day": "2026-11-20",
-        "checked": 2,
-        "chyba": 1
+        "day": "2026-12-10",
+        "checked": 9,
+        "chyba": 4,
+        "blocking": 3
       },
-      "red": 1
+      "red": 4,
+      "blocking": 3
     },
     "byDay": [
       {
-        "day": "2026-11-19",
-        "checked": 0,
+        "day": "2026-12-09",
+        "checked": 3,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-20",
-        "checked": 2,
-        "chyba": 1,
+        "day": "2026-12-10",
+        "checked": 9,
+        "chyba": 4,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 3
       },
       {
-        "day": "2026-11-21",
-        "checked": 2,
-        "chyba": 1,
+        "day": "2026-12-11",
+        "checked": 7,
+        "chyba": 2,
         "overit": 1,
-        "info": 0
+        "info": 0,
+        "blocking": 2
       },
       {
-        "day": "2026-11-22",
+        "day": "2026-12-12",
+        "checked": 6,
+        "chyba": 1,
+        "overit": 0,
+        "info": 1,
+        "blocking": 1
+      },
+      {
+        "day": "2026-12-13",
         "checked": 0,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-23",
-        "checked": 0,
+        "day": "2026-12-14",
+        "checked": 4,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-24",
-        "checked": 0,
+        "day": "2026-12-15",
+        "checked": 2,
         "chyba": 0,
         "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       },
       {
-        "day": "2026-11-25",
-        "checked": 0,
+        "day": "2026-12-16",
+        "checked": 1,
         "chyba": 0,
         "overit": 0,
-        "info": 0
-      },
-      {
-        "day": "2026-11-26",
-        "checked": 0,
-        "chyba": 0,
-        "overit": 0,
-        "info": 0
+        "info": 0,
+        "blocking": 0
       }
     ],
+    "blocking": {
+      "label": "Nepůjde otevřít nebo uzavřít",
+      "kinds": {
+        "open": "Montér návštěvu v aplikaci neotevře",
+        "close": "Montér návštěvu v aplikaci neuzavře"
+      },
+      "total": 6,
+      "open": 3,
+      "close": 3,
+      "withAmount": 2,
+      "amountDue": 9200
+    },
     "badge": {
-      "red": 2,
+      "red": 7,
       "limit": 15,
-      "show": true
+      "show": true,
+      "blocking": 6
     },
     "levels": {
       "chyba": "Chyba",
@@ -103,72 +127,139 @@
     "rows": [
       {
         "event": {
-          "id": 2,
-          "type": "montaz",
-          "typeLabel": "Montáž",
-          "title": "Montáž",
-          "startsAt": "2026-11-20T08:00:00.000Z",
-          "endsAt": "2026-11-20T09:00:00.000Z",
-          "day": "2026-11-20",
-          "orderId": 1002,
+          "id": 801,
+          "type": "servis",
+          "typeLabel": "Servis",
+          "title": "Servis",
+          "startsAt": "2026-12-10T08:00:00.000Z",
+          "endsAt": "2026-12-10T09:30:00.000Z",
+          "day": "2026-12-10",
+          "orderId": 91234,
           "complaintId": null,
           "customer": {
-            "name": "Zákazník Jedna",
-            "city": "Brno"
+            "name": "Dvořáková Jana",
+            "street": "Lipová 12",
+            "zipcode": "280 02",
+            "city": "Kolín"
           },
           "people": [
             {
               "id": 5,
-              "name": "Alfa Montér",
+              "name": "Novotný Petr",
               "source": "owner"
             }
           ],
-          "orderStatusLabel": "Montáž",
-          "migrated": false,
-          "note": "Výrobní list není, je to zaměřeno zvlášť."
+          "orderStatusLabel": "Dokončená montáž",
+          "migrated": true,
+          "note": "Výměna vodicí lišty, zákazník doma po 8.",
+          "origin": null,
+          "amountDue": 8000
         },
         "level": "chyba",
         "findings": [
           {
-            "code": "bez_vlastniho_zamereni",
+            "code": "bez_reklamace",
             "level": "chyba",
-            "label": "Zakázka nemá vlastní zaměření",
-            "fix": "Formuláře jsou na zakázce #1001. Přeplánujte návštěvu na správnou zakázku, nebo dejte montérovi vědět."
-          },
-          {
-            "code": "bez_priloh",
-            "level": "overit",
-            "label": "Montáž nemá žádné přílohy",
-            "fix": "Montér nemá k zakázce žádnou přílohu. Nahrajte v ERP k zakázce výrobní dokumentaci nebo fotky."
+            "label": "Návštěva nemá reklamaci",
+            "fix": "Montér návštěvu v aplikaci neuzavře a nezapíše výsledek ani vybranou hotovost. V ERP otevřete událost v kalendáři a přiřaďte k ní reklamaci zákazníka; pokud ještě neexistuje, nejdřív ji založte. Montér pak návštěvu uzavře v aplikaci.",
+            "blocks": "close"
           }
         ],
-        "hint": {
-          "otherOrderIds": [
-            1001
-          ],
-          "otherOrders": 1,
-          "parentFirst": false
-        }
+        "blocking": true,
+        "blocks": "close",
+        "hint": null
       },
       {
         "event": {
-          "id": 3,
-          "type": "montaz",
-          "typeLabel": "Montáž",
-          "title": "Montáž",
-          "startsAt": "2026-11-21T08:00:00.000Z",
-          "endsAt": "2026-11-20T09:00:00.000Z",
-          "day": "2026-11-21",
-          "orderId": 1003,
+          "id": 802,
+          "type": "servis",
+          "typeLabel": "Servis",
+          "title": "Servis",
+          "startsAt": "2026-12-10T10:30:00.000Z",
+          "endsAt": "2026-12-10T11:00:00.000Z",
+          "day": "2026-12-10",
+          "orderId": 90111,
           "complaintId": null,
           "customer": {
-            "name": "Zákazník Jedna",
-            "city": "Brno"
+            "name": "Stavby Sever s.r.o. Praha pobočka Libeň",
+            "street": null,
+            "zipcode": null,
+            "city": "Praha"
+          },
+          "people": [
+            {
+              "id": 5,
+              "name": "Novotný Petr",
+              "source": "owner"
+            },
+            {
+              "id": 6,
+              "name": "Malý Tomáš",
+              "source": "assignment"
+            },
+            {
+              "id": 7,
+              "name": "Černá Alena",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": "zakazka",
+          "amountDue": null
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "bez_reklamace",
+            "level": "chyba",
+            "label": "Návštěva nemá reklamaci",
+            "fix": "Montér návštěvu v aplikaci neuzavře a nezapíše výsledek ani vybranou hotovost. V ERP otevřete událost v kalendáři a přiřaďte k ní reklamaci zákazníka; pokud ještě neexistuje, nejdřív ji založte. Montér pak návštěvu uzavře v aplikaci.",
+            "blocks": "close"
+          },
+          {
+            "code": "bez_adresy",
+            "level": "chyba",
+            "label": "Chybí adresa",
+            "fix": "Doplňte adresu na zakázce (u reklamace na reklamaci).",
+            "blocks": null
+          },
+          {
+            "code": "bez_telefonu",
+            "level": "overit",
+            "label": "Chybí telefon zákazníka",
+            "fix": "Doplňte telefon na zakázce.",
+            "blocks": null
+          }
+        ],
+        "blocking": true,
+        "blocks": "close",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 803,
+          "type": "reklamace",
+          "typeLabel": "Reklamace",
+          "title": "Reklamace",
+          "startsAt": "2026-12-10T13:00:00.000Z",
+          "endsAt": "2026-12-10T14:30:00.000Z",
+          "day": "2026-12-10",
+          "orderId": 88002,
+          "complaintId": 5120,
+          "customer": {
+            "name": "Králová Eva",
+            "street": "Polní 3",
+            "zipcode": "276 01",
+            "city": "Mělník"
           },
           "people": [],
-          "orderStatusLabel": "Montáž",
+          "orderStatusLabel": null,
           "migrated": false,
-          "note": null
+          "note": null,
+          "origin": null,
+          "amountDue": null
         },
         "level": "chyba",
         "findings": [
@@ -176,42 +267,188 @@
             "code": "bez_montera",
             "level": "chyba",
             "label": "Bez montéra",
-            "fix": "Návštěvu nikdo neuvidí v kalendáři. Přiřaďte montéra."
-          },
-          {
-            "code": "expedice_po_terminu",
-            "level": "overit",
-            "label": "Expedice 25. 11. je po termínu montáže",
-            "fix": "Zboží nebude včas. Ověřte expedici, nebo montáž přeplánujte."
+            "fix": "Návštěvu nikdo neuvidí v aplikaci. V ERP otevřete událost v kalendáři a přiřaďte montéra jako vlastníka události.",
+            "blocks": "open"
           }
         ],
+        "blocking": true,
+        "blocks": "open",
         "hint": null
       },
       {
         "event": {
-          "id": 4,
-          "type": "reklamace",
-          "typeLabel": "Reklamace",
+          "id": 806,
+          "type": "montaz",
+          "typeLabel": "Montáž",
           "title": "Montáž",
-          "startsAt": "2026-11-21T09:00:00.000Z",
-          "endsAt": "2026-11-20T09:00:00.000Z",
-          "day": "2026-11-21",
-          "orderId": 1000,
-          "complaintId": 7,
+          "startsAt": "2026-12-10T11:00:00.000Z",
+          "endsAt": "2026-12-10T12:30:00.000Z",
+          "day": "2026-12-10",
+          "orderId": 92510,
+          "complaintId": null,
           "customer": {
-            "name": "Zákazník Jedna",
-            "city": "Brno"
+            "name": "Procházka Karel",
+            "street": null,
+            "zipcode": null,
+            "city": "Nymburk"
           },
           "people": [
             {
-              "id": 5,
-              "name": "Alfa Montér",
+              "id": 8,
+              "name": "Veselý Jan",
               "source": "owner"
             }
           ],
-          "orderStatusLabel": "Montáž",
+          "orderStatusLabel": null,
           "migrated": false,
-          "note": null
+          "note": null,
+          "origin": null,
+          "amountDue": null
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "bez_vlastniho_zamereni",
+            "level": "chyba",
+            "label": "Zakázka nemá vlastní zaměření",
+            "fix": "Formuláře jsou na zakázce #87001. Přeplánujte návštěvu na správnou zakázku, nebo dejte montérovi vědět.",
+            "blocks": null
+          },
+          {
+            "code": "bez_priloh",
+            "level": "overit",
+            "label": "Montáž nemá žádné přílohy",
+            "fix": "Montér nemá k zakázce žádnou přílohu. Nahrajte v ERP k zakázce výrobní dokumentaci nebo fotky.",
+            "blocks": null
+          }
+        ],
+        "blocking": false,
+        "blocks": null,
+        "hint": {
+          "otherOrderIds": [
+            87001
+          ],
+          "otherOrders": 1,
+          "parentFirst": false
+        }
+      },
+      {
+        "event": {
+          "id": 805,
+          "type": "servis",
+          "typeLabel": "Servis",
+          "title": "Servis",
+          "startsAt": "2026-12-11T09:00:00.000Z",
+          "endsAt": "2026-12-11T10:30:00.000Z",
+          "day": "2026-12-11",
+          "orderId": 87455,
+          "complaintId": 4980,
+          "customer": {
+            "name": "Horák Josef",
+            "street": null,
+            "zipcode": null,
+            "city": "Beroun"
+          },
+          "people": [
+            {
+              "id": 6,
+              "name": "Malý Tomáš",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": 1200
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "reklamace_jina_zakazka",
+            "level": "chyba",
+            "label": "Reklamace patří k jiné zakázce než návštěva",
+            "fix": "Montér návštěvu v aplikaci neuzavře. V ERP opravte zakázku u události nebo u reklamace tak, aby návštěva i reklamace patřily ke stejné zakázce.",
+            "blocks": "close"
+          }
+        ],
+        "blocking": true,
+        "blocks": "close",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 804,
+          "type": "montaz",
+          "typeLabel": "Montáž",
+          "title": "Montáž",
+          "startsAt": "2026-12-11T07:30:00.000Z",
+          "endsAt": "2026-12-11T08:00:00.000Z",
+          "day": "2026-12-11",
+          "orderId": null,
+          "complaintId": null,
+          "customer": {
+            "name": null,
+            "street": null,
+            "zipcode": null,
+            "city": null
+          },
+          "people": [
+            {
+              "id": 8,
+              "name": "Veselý Jan",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": null
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "bez_zakazky",
+            "level": "chyba",
+            "label": "Montáž bez zakázky",
+            "fix": "Montér ji v aplikaci neotevře. V ERP otevřete událost v kalendáři, v poli „Objednávka\" vyhledejte zakázku (číslo, jméno nebo telefon) a uložte.",
+            "blocks": "open"
+          }
+        ],
+        "blocking": true,
+        "blocks": "open",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 807,
+          "type": "reklamace",
+          "typeLabel": "Reklamace",
+          "title": "Reklamace",
+          "startsAt": "2026-12-11T12:00:00.000Z",
+          "endsAt": "2026-12-11T13:30:00.000Z",
+          "day": "2026-12-11",
+          "orderId": 86001,
+          "complaintId": 5001,
+          "customer": {
+            "name": "Beneš Ondřej",
+            "street": null,
+            "zipcode": null,
+            "city": "Kladno"
+          },
+          "people": [
+            {
+              "id": 7,
+              "name": "Černá Alena",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": null
         },
         "level": "overit",
         "findings": [
@@ -219,15 +456,100 @@
             "code": "bez_telefonu",
             "level": "overit",
             "label": "Chybí telefon zákazníka",
-            "fix": "Doplňte telefon na zakázce."
-          },
-          {
-            "code": "reklamace_bez_popisu",
-            "level": "overit",
-            "label": "Reklamace bez popisu závady",
-            "fix": "Montér neví, co má opravit. Doplňte položky, komentář nebo fotky."
+            "fix": "Doplňte telefon na zakázce.",
+            "blocks": null
           }
         ],
+        "blocking": false,
+        "blocks": null,
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 809,
+          "type": "montaz",
+          "typeLabel": "Montáž",
+          "title": "Montáž",
+          "startsAt": "2026-12-12T08:00:00.000Z",
+          "endsAt": "2026-12-12T09:30:00.000Z",
+          "day": "2026-12-12",
+          "orderId": 70001,
+          "complaintId": null,
+          "customer": {
+            "name": "Svobodová Marie",
+            "street": null,
+            "zipcode": null,
+            "city": "Brno"
+          },
+          "people": [
+            {
+              "id": 5,
+              "name": "Novotný Petr",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": false,
+          "note": null,
+          "origin": null,
+          "amountDue": null
+        },
+        "level": "chyba",
+        "findings": [
+          {
+            "code": "zakazka_smazana",
+            "level": "chyba",
+            "label": "Zakázka je smazaná",
+            "fix": "Montér ji v aplikaci neotevře. V ERP otevřete událost v kalendáři, v poli „Objednávka\" vyberte platnou zakázku zákazníka a uložte.",
+            "blocks": "open"
+          }
+        ],
+        "blocking": true,
+        "blocks": "open",
+        "hint": null
+      },
+      {
+        "event": {
+          "id": 808,
+          "type": "montaz",
+          "typeLabel": "Montáž",
+          "title": "Montáž",
+          "startsAt": "2026-12-12T10:00:00.000Z",
+          "endsAt": "2026-12-12T11:30:00.000Z",
+          "day": "2026-12-12",
+          "orderId": 85001,
+          "complaintId": null,
+          "customer": {
+            "name": "Pokorný Lukáš",
+            "street": null,
+            "zipcode": null,
+            "city": "Olomouc"
+          },
+          "people": [
+            {
+              "id": 6,
+              "name": "Malý Tomáš",
+              "source": "owner"
+            }
+          ],
+          "orderStatusLabel": null,
+          "migrated": true,
+          "note": null,
+          "origin": null,
+          "amountDue": null
+        },
+        "level": "info",
+        "findings": [
+          {
+            "code": "admf_prevzate_koncept",
+            "level": "info",
+            "label": "ADMF převzaté jako koncept",
+            "fix": "ADMF převzaté ze starého systému zůstalo konceptem. Ověřte, že je úplné.",
+            "blocks": null
+          }
+        ],
+        "blocking": false,
+        "blocks": null,
         "hint": null
       }
     ]
