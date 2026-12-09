@@ -19,8 +19,8 @@ const DEFAULT_DAYS = 7;
 const TONE: Record<ReadinessLevel, 'red' | 'amber' | 'gray'> = { chyba: 'red', overit: 'amber', info: 'gray' };
 const COLS = 8;
 /** Widths of the fixed columns (rem); "Co chybí" takes the rest. Their sum plus 16 rem for that column is the table's minimum width. */
-const COL_WIDTHS = ['4rem', '7rem', '11rem', '15rem', '11rem', null, '6rem', '5.5rem'] as const;
-const TABLE_MIN = 'min-w-[75.5rem]';
+const COL_WIDTHS = ['4rem', '8.5rem', '11rem', '15rem', '11rem', null, '6rem', '5.5rem'] as const;
+const TABLE_MIN = 'min-w-[77rem]';
 
 function ExtA({ href, children }: { href: string | null; children: ReactNode }) {
   if (!href) return null;
@@ -61,7 +61,8 @@ export function MvtReadinessClient() {
   const days = (WINDOWS as readonly number[]).includes(daysParam) ? daysParam : DEFAULT_DAYS;
   const person = get('person');
   const all = get('level') === 'vse';
-  const eventId = Number(get('event')) || null;
+  const eventRaw = get('event');
+  const eventId = Number(eventRaw) || null;
   const rowH = density === 'compact' ? 'h-8' : 'h-10';
   const padX = 'px-3 py-0';
 
@@ -91,11 +92,16 @@ export function MvtReadinessClient() {
   const dataReady = !!data && data.available && !loading;
   useEffect(() => {
     // the row is gone (repaired and refreshed) or the id is unknown: no dialog, no stale parameter
-    if (dataReady && eventId !== null && !openRow) setRef.current({ event: null });
-  }, [dataReady, eventId, openRow]);
+    if (dataReady && eventRaw !== '' && !openRow) setRef.current({ event: null });
+  }, [dataReady, eventRaw, openRow]);
 
   const filtered = !!person;
   const isNew = !!data && data.blocking !== null;
+
+  function dayTitleText(d: ({ day: string; checked: number } & Tally) | undefined, day: string): string {
+    if (!d) return dayLabel(day);
+    return `${dayLabel(day)} ${person ? '' : `zkontrolováno ${d.checked} ${plural(d.checked, 'návštěva', 'návštěvy', 'návštěv')} · `}${isNew ? `blokuje ${d.blocking} · s chybou ${otherRed(d)}` : `s chybou ${d.chyba}`} · k ověření ${d.overit}`;
+  }
 
   function dayTitle(d: ({ day: string; checked: number } & Tally) | undefined, day: string): ReactNode {
     return (
@@ -111,7 +117,7 @@ export function MvtReadinessClient() {
     );
   }
 
-  function dataRow(r: ReadinessRow, blockingSection: boolean, index: number) {
+  function dataRow(r: ReadinessRow, blockingSection: boolean) {
     const e = r.event;
     const first = r.findings[0];
     const more = r.findings.slice(1);
@@ -123,10 +129,12 @@ export function MvtReadinessClient() {
       openEvent(e.id);
     };
     return (
-      <tr key={`${e.id}-${index}`} className={`${rowH} cursor-pointer hover:bg-gray-50`} onClick={click}>
+      <tr key={e.id} className={`${rowH} cursor-pointer hover:bg-gray-50`} onClick={click}>
         <td className={`${padX} whitespace-nowrap tabular-nums ${blockingSection ? 'shadow-[inset_3px_0_0_0_#ef4444]' : ''}`}>{fmtTime(e.startsAt)}</td>
         <td className={`${padX} truncate`}>
-          <Chip tone="slate">{e.typeLabel}</Chip>
+          <Chip tone="slate" truncate title={e.typeLabel}>
+            {e.typeLabel}
+          </Chip>
         </td>
         <td className={`${padX} truncate whitespace-nowrap`} title={people || undefined}>
           {people || <span className="text-red-700">bez montéra</span>}
@@ -148,7 +156,7 @@ export function MvtReadinessClient() {
         <td className={`${padX} overflow-hidden whitespace-nowrap`}>
           {first ? (
             <div className="flex min-w-0 flex-nowrap items-center gap-1">
-              <Chip tone={TONE[first.level]} title={first.fix || first.label} truncate>
+              <Chip tone={TONE[first.level]} title={first.fix ? `${first.label}\n${first.fix}` : first.label} truncate>
                 {first.label}
               </Chip>
               {more.length > 0 && (
@@ -194,11 +202,11 @@ export function MvtReadinessClient() {
           return (
             <Fragment key={`${title}-${g.day}`}>
               <tr className={`${rowH} bg-gray-100`}>
-                <td colSpan={COLS} className={`${padX} truncate whitespace-nowrap text-xs font-semibold text-gray-700`}>
+                <td colSpan={COLS} className={`${padX} truncate whitespace-nowrap text-xs font-semibold text-gray-700`} title={dayTitleText(t, g.day)}>
                   {dayTitle(t, g.day)}
                 </td>
               </tr>
-              {g.rows.map((r, i) => dataRow(r, blockingSection, i))}
+              {g.rows.map((r) => dataRow(r, blockingSection))}
             </Fragment>
           );
         })}
@@ -310,7 +318,7 @@ export function MvtReadinessClient() {
               ))}
             </ul>,
           )}
-          {row(
+          {(erpEventUrl(base, e.id, e.day) || erpOrderUrl(base, e.orderId) || erpClaimUrl(base, e.complaintId)) && row(
             'Odkazy',
             <span className="inline-flex flex-wrap gap-x-3">
               <ExtA href={erpEventUrl(base, e.id, e.day)}>Událost v ERP</ExtA>
@@ -320,10 +328,10 @@ export function MvtReadinessClient() {
           )}
         </dl>
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className={btnSmall} disabled={!prev} onClick={() => prev && openEvent(prev.event.id)}>
+          <button type="button" className={`${btnSmall} ${prev ? '' : 'opacity-50'}`} aria-disabled={!prev} onClick={() => prev && openEvent(prev.event.id)}>
             Předchozí
           </button>
-          <button type="button" className={btnSmall} disabled={!next} onClick={() => next && openEvent(next.event.id)}>
+          <button type="button" className={`${btnSmall} ${next ? '' : 'opacity-50'}`} aria-disabled={!next} onClick={() => next && openEvent(next.event.id)}>
             Další
           </button>
         </div>
@@ -357,7 +365,7 @@ export function MvtReadinessClient() {
           <>
             <div className="flex flex-wrap gap-2" aria-label="Dny">
               <Chip tone="slate" active={view.day === ''} onClick={() => set({ day: null })}>
-                Vše · {view.total}
+                Vše · {view.totalAll}
               </Chip>
               {view.days
                 .filter((d) => (person ? view.countOf(d) > 0 : d.checked > 0))
@@ -375,8 +383,8 @@ export function MvtReadinessClient() {
             </div>
             {strip && <Alert tone={strip.tone}>{strip.text}</Alert>}
             {bs && bs.total > 0 && (
-              <p className="text-sm text-gray-800" title={BLOCKING_TITLE}>
-                <span className="font-semibold text-red-700">{data.blocking?.label ?? BLOCKING_TITLE}:</span> {bs.total} {plural(bs.total, 'návštěva', 'návštěvy', 'návštěv')} (dnes {bs.today}, zítra {bs.tomorrow})
+              <p className="text-sm text-gray-800">
+                <span className="font-semibold text-red-700">{data.blocking?.label ?? BLOCKING_TITLE}:</span> {bs.total} {plural(bs.total, 'návštěva', 'návštěvy', 'návštěv')} {view.day === '' ? ` (dnes ${bs.today}, zítra ${bs.tomorrow})` : ''}
                 {bs.amountDue > 0 ? ` · k úhradě na nich ${fmtKc(bs.amountDue)}` : ''} · Ostatní chyby: {bs.other}
               </p>
             )}
@@ -398,8 +406,9 @@ export function MvtReadinessClient() {
     );
   }
 
+  // this page only: wide enough for the whole 77rem table in a 1280 px window with a classic scrollbar (the shared container steps to 64rem there)
   return (
-    <main className="container mx-auto px-4 py-8">
+    <main className="mx-auto w-full max-w-[96rem] px-3 py-8">
       <PageHeader title="Montéři (MVT): Připravenost montáží" subtitle="Naplánované návštěvy, ke kterým montér v aplikaci nedostane vše potřebné. Opravte v ERP před dnem návštěvy. Jen ke čtení." />
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
