@@ -5,8 +5,8 @@ import { tlGet } from '@/lib/tl-api';
 import { parseReadiness } from '@/lib/tl-parse';
 import type { MvtReadiness, ReadinessLevel, ReadinessRow } from '@/lib/types';
 import { erpClaimUrl, erpEventUrl, erpOrderUrl } from '@/lib/links';
-import { fmtKc, fmtTime, fmtTimeRange, fmtYmd, plural } from '@/lib/format';
-import { BLOCKING_TITLE, OTHER_TITLE, OTHER_TITLE_ALL, buildView, dayLabel, noBlockingStrip, otherRed, type DayGroup, type Tally } from '@/lib/readinessView';
+import { fmtTime, fmtTimeRange, fmtYmd, plural } from '@/lib/format';
+import { BLOCKING_TITLE, fmtAmount, OTHER_TITLE, OTHER_TITLE_ALL, buildView, dayLabel, noBlockingStrip, otherRed, type DayGroup, type Tally } from '@/lib/readinessView';
 import { useMeta } from '@/app/components/shell/MetaContext';
 import { PersonSelect, useUrlParams } from '@/app/components/ui/filters';
 import { Alert, Chip, Empty, ErpOrderLink, LoadError, Modal, PageHeader, Skeleton, btnSmall } from '@/app/components/ui/kit';
@@ -45,7 +45,7 @@ function FixText({ text, orderIds }: { text: string; orderIds: number[] }) {
   );
 }
 
-const customerOf = (r: ReadinessRow): string => r.event.customer.name ?? r.event.title ?? '—';
+const customerOf = (r: ReadinessRow): string => r.event.customer.name ?? '—';
 const peopleOf = (r: ReadinessRow): string => r.event.people.map((p) => p.name).filter(Boolean).join(', ');
 
 /** Connected to the dialog's title: "Servis · Čt 10. 12. 08:00–09:30". */
@@ -85,6 +85,21 @@ export function MvtReadinessClient() {
     if (id !== null) window.setTimeout(() => buttons.current.get(id)?.focus(), 0);
   }, []);
   const openEvent = useCallback((id: number) => setRef.current({ event: String(id) }), []);
+
+  // the page behind the dialog must not scroll: lock the body while a dialog is open, keep the layout (scrollbar width), restore on close / unmount
+  const dialogOpen = !!(data && data.available && eventId !== null && data.rows.some((r) => r.event.id === eventId));
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const b = document.body;
+    const prev = { overflow: b.style.overflow, paddingRight: b.style.paddingRight };
+    const bar = window.innerWidth - document.documentElement.clientWidth;
+    b.style.overflow = 'hidden';
+    if (bar > 0) b.style.paddingRight = `${(parseFloat(getComputedStyle(b).paddingRight) || 0) + bar}px`;
+    return () => {
+      b.style.overflow = prev.overflow;
+      b.style.paddingRight = prev.paddingRight;
+    };
+  }, [dialogOpen]);
 
   const view = data && data.available ? buildView(data, { person, all, day: dayChoice }) : null;
   // the id is looked up in ALL rows of the answer (a filter hides a row, it does not close its dialog)
@@ -167,7 +182,7 @@ export function MvtReadinessClient() {
             </div>
           ) : null}
         </td>
-        <td className={`${padX} whitespace-nowrap text-right tabular-nums`}>{e.amountDue !== null && e.amountDue > 0 ? fmtKc(e.amountDue) : '—'}</td>
+        <td className={`${padX} whitespace-nowrap text-right tabular-nums`}>{e.amountDue !== null && e.amountDue > 0 ? fmtAmount(e.amountDue) : '—'}</td>
         <td className={`${padX} whitespace-nowrap text-right`}>
           <button
             type="button"
@@ -300,7 +315,7 @@ export function MvtReadinessClient() {
             ),
           )}
           {(claimVisit || e.complaintId) && row('Reklamace', e.complaintId ? <ExtA href={erpClaimUrl(base, e.complaintId)}>{`R#${e.complaintId}`}</ExtA> : 'nepřiřazena')}
-          {e.amountDue !== null && e.amountDue > 0 && row('K úhradě', fmtKc(e.amountDue))}
+          {e.amountDue !== null && e.amountDue > 0 && row('K úhradě', fmtAmount(e.amountDue))}
           {e.note && row('Poznámka', e.note)}
           {(e.migrated || e.origin === 'zakazka') && row('Původ', [e.migrated ? 'převzato ze starého systému' : '', e.origin === 'zakazka' ? 'servis ze zakázky' : ''].filter(Boolean).join(' · '))}
           {row(
@@ -385,7 +400,7 @@ export function MvtReadinessClient() {
             {bs && bs.total > 0 && (
               <p className="text-sm text-gray-800">
                 <span className="font-semibold text-red-700">{data.blocking?.label ?? BLOCKING_TITLE}:</span> {bs.total} {plural(bs.total, 'návštěva', 'návštěvy', 'návštěv')} {view.day === '' ? ` (dnes ${bs.today}, zítra ${bs.tomorrow})` : ''}
-                {bs.amountDue > 0 ? ` · k úhradě na nich ${fmtKc(bs.amountDue)}` : ''} · Ostatní chyby: {bs.other}
+                {bs.amountDue > 0 ? ` · k úhradě na nich ${fmtAmount(bs.amountDue)}` : ''} · Ostatní chyby: {bs.other}
               </p>
             )}
             {view.total === 0 ? (

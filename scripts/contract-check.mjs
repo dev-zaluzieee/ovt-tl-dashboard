@@ -522,6 +522,17 @@ check('readiness route: only the days parameter is forwarded, its value is a sma
   eq(R.validQueryValue('days', '14'), true, 'days 14'); eq(R.validQueryValue('days', 'x'), false, 'days text'); eq(R.validQueryValue('days', '-7'), false, 'days negative');
   eq(R.matchRoute('POST', ['mvt', 'readiness']), null, 'POST closed'); eq(R.matchRoute('GET', ['mvt', 'readiness', '1']), null, 'sub-path closed');
 });
+check('scope: the people route takes work | history (what PersonSelect sends), the search route ovt | mvt | all', () => {
+  const people = R.matchRoute('GET', ['people']); eq(people.query.includes('scope'), true, 'people forwards scope');
+  eq(R.validQueryValue('scope', 'work', 'people'), true, 'people work'); eq(R.validQueryValue('scope', 'history', 'people'), true, 'people history'); eq(R.validQueryValue('scope', 'all', 'people'), false, 'people refuses the search values');
+  eq(R.validQueryValue('scope', 'mvt', 'search'), true, 'search mvt'); eq(R.validQueryValue('scope', 'work', 'search'), false, 'search refuses work'); eq(R.validQueryValue('scope', 'all', 'search'), true, 'search all');
+  const f = fs.readFileSync(path.join(root, 'app/components/ui/filters.tsx'), 'utf8'); eq(/scope = 'work'/.test(f), true, 'PersonSelect defaults to work (the value the allow-list must accept)');
+  eq(/validQueryValue\(key, value, path\.join\('\/'\)\)/.test(fs.readFileSync(path.join(root, 'app/api/tl/[...path]/route.ts'), 'utf8')), true, 'the BFF passes the route path to the validator');
+});
+check('readiness: amounts keep haléře like the backend sentence, whole amounts have no decimals', () => {
+  eq(V.fmtAmount(8000).replace(/\s/g, ' '), '8 000 Kč', 'whole'); eq(V.fmtAmount(350.5).replace(/\s/g, ' '), '350,50 Kč', 'haléře'); eq(V.fmtAmount(1200).replace(/\s/g, ' '), '1 200 Kč', 'thousand');
+  const page = fs.readFileSync(path.join(root, 'app/components/mvt/MvtReadinessClient.tsx'), 'utf8'); eq(/body|style\.overflow = 'hidden'/.test(page) && /b\.style\.overflow = prev\.overflow/.test(page), true, 'body scroll lock with restore'); eq(/fmtKc/.test(page), false, 'no rounding formatter on the page');
+});
 check('BFF allow-list: everything else is closed (no open relay, no recordings keys)', () => {
   const denied = [['GET', 'orders'], ['POST', 'calls/lookup'], ['GET', 'calls/customer-phones'], ['GET', 'teams'], ['PUT', 'ovt/day'], ['GET', 'resolutions/3/undo'], ['GET', 'mvt/submissions/05'], ['GET', 'mvt/events/5/reopen'], ['GET', 'mvt/reopen-requests/5/approve'], ['POST', 'mvt/reopen-requests'], ['DELETE', 'mvt/reopen-requests'], ['PUT', 'mvt/reopen-requests/5/decline'], ['POST', 'mvt/reopen-requests/05/approve'], ['POST', 'mvt/reopen-requests/5/withdraw'], ['GET', 'mvt/escalations/5/resolve'], ['POST', 'mvt/escalations'], ['DELETE', 'mvt/escalations/5'], ['POST', 'mvt/escalations/05/resolve'], ['DELETE', 'review-qr'], ['GET', 'meta/x'], ['GET', '..'], ['GET', 'ovt/results/%2e%2e']];
   for (const [m, p] of denied) if (R.matchRoute(m, p.split('/'))) throw new Error(`${m} ${p} should be closed`);

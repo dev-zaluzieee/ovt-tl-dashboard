@@ -10,6 +10,11 @@
 
 import type { MvtReadiness, ReadinessRow } from './types';
 
+/** "8 000 Kč", "3 400,50 Kč": the formatting of the backend's money sentence (cs-CZ, no rounding of haléře, whole amounts without decimals). */
+export function fmtAmount(n: number): string {
+  return `${new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n)} Kč`;
+}
+
 export const BLOCKING_TITLE = 'Nepůjde otevřít nebo uzavřít';
 export const OTHER_TITLE = 'Ostatní chyby v podkladech';
 export const OTHER_TITLE_ALL = 'Ostatní nálezy';
