@@ -26,8 +26,8 @@ const TONES: Record<Tone, string> = {
   slate: 'bg-slate-100 text-slate-700 border-slate-300',
 };
 
-export function Chip({ tone = 'gray', children, title, onClick, active }: { tone?: Tone; children: ReactNode; title?: string; onClick?: () => void; active?: boolean }) {
-  const cls = `inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${TONES[tone]} ${active ? 'ring-2 ring-gray-500 ring-offset-1' : ''}`;
+export function Chip({ tone = 'gray', children, title, onClick, active, truncate }: { tone?: Tone; children: ReactNode; title?: string; onClick?: () => void; active?: boolean; truncate?: boolean }) {
+  const cls = `${truncate ? 'inline-block min-w-0 max-w-full truncate whitespace-nowrap align-middle' : 'inline-flex items-center'} rounded-full border px-2 py-0.5 text-xs font-medium ${TONES[tone]} ${active ? 'ring-2 ring-gray-500 ring-offset-1' : ''}`;
   if (onClick) {
     return (
       <button type="button" onClick={onClick} title={title} className={`${cls} ${active ? '' : 'opacity-80 hover:opacity-100'}`}>

@@ -1,14 +1,15 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { tlGet } from '@/lib/tl-api';
 import { parseReadiness } from '@/lib/tl-parse';
 import type { MvtReadiness, ReadinessLevel, ReadinessRow } from '@/lib/types';
 import { erpClaimUrl, erpEventUrl, erpOrderUrl } from '@/lib/links';
-import { fmtDateTime, fmtYmd, plural } from '@/lib/format';
+import { fmtKc, fmtTime, fmtTimeRange, fmtYmd, plural } from '@/lib/format';
+import { BLOCKING_TITLE, OTHER_TITLE, OTHER_TITLE_ALL, buildView, dayLabel, noBlockingStrip, otherRed, type DayGroup, type Tally } from '@/lib/readinessView';
 import { useMeta } from '@/app/components/shell/MetaContext';
 import { PersonSelect, useUrlParams } from '@/app/components/ui/filters';
-import { Alert, Chip, Empty, ErpOrderLink, LoadError, PageHeader, Skeleton, btnSmall } from '@/app/components/ui/kit';
+import { Alert, Chip, Empty, ErpOrderLink, LoadError, Modal, PageHeader, Skeleton, btnSmall } from '@/app/components/ui/kit';
 import { DensityToggle } from '@/app/components/retention/DensityToggle';
 import { useListDensity } from '@/app/components/retention/listDensity';
 import { useLoad } from '@/app/components/ui/useLoad';
@@ -16,13 +17,10 @@ import { useLoad } from '@/app/components/ui/useLoad';
 const WINDOWS = [7, 14, 21] as const;
 const DEFAULT_DAYS = 7;
 const TONE: Record<ReadinessLevel, 'red' | 'amber' | 'gray'> = { chyba: 'red', overit: 'amber', info: 'gray' };
-const WEEKDAYS = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
-
-function dayLabel(ymd: string): string {
-  const [y, m, d] = ymd.split('-').map(Number);
-  const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${wd} ${d}. ${m}.`;
-}
+const COLS = 8;
+/** Widths of the fixed columns (rem); "Co chybí" takes the rest. Their sum plus 16 rem for that column is the table's minimum width. */
+const COL_WIDTHS = ['4rem', '7rem', '11rem', '15rem', '11rem', null, '6rem', '5.5rem'] as const;
+const TABLE_MIN = 'min-w-[75.5rem]';
 
 function ExtA({ href, children }: { href: string | null; children: ReactNode }) {
   if (!href) return null;
@@ -47,7 +45,13 @@ function FixText({ text, orderIds }: { text: string; orderIds: number[] }) {
   );
 }
 
-/** Připravenost montáží: upcoming visits whose data is not enough for the fitter. Read only; one visit per line. */
+const customerOf = (r: ReadinessRow): string => r.event.customer.name ?? r.event.title ?? '—';
+const peopleOf = (r: ReadinessRow): string => r.event.people.map((p) => p.name).filter(Boolean).join(', ');
+
+/** Connected to the dialog's title: "Servis · Čt 10. 12. 08:00–09:30". */
+const dialogTitle = (r: ReadinessRow): string => `${r.event.typeLabel} · ${dayLabel(r.event.day)} ${fmtTimeRange(r.event.startsAt, r.event.endsAt)}`;
+
+/** Připravenost montáží: upcoming visits whose data is not enough for the fitter. Read only; one visit per line, detail in a dialog. */
 export function MvtReadinessClient() {
   const { meta } = useMeta();
   const { get, set } = useUrlParams();
@@ -57,125 +61,279 @@ export function MvtReadinessClient() {
   const days = (WINDOWS as readonly number[]).includes(daysParam) ? daysParam : DEFAULT_DAYS;
   const person = get('person');
   const all = get('level') === 'vse';
-  const pad = density === 'compact' ? 'px-3 py-1' : 'px-3 py-2';
+  const eventId = Number(get('event')) || null;
+  const rowH = density === 'compact' ? 'h-8' : 'h-10';
+  const padX = 'px-3 py-0';
 
   const { data, error, loading, reload } = useLoad<MvtReadiness>(`readiness-${days}`, async (signal) => parseReadiness(await tlGet('mvt/readiness', { days }, signal)));
   const base = meta?.erpWebBaseUrl;
 
-  // the person filter reaches every count: tallies are computed from the rows of that person (the answer's `byDay` knows no persons)
-  const ofPerson = (data?.rows ?? []).filter((r) => !person || r.event.people.some((p) => String(p.id) === person));
-  const shown = ofPerson.filter((r) => all || r.level === 'chyba');
-  // a day that is not in the answer (another window) means "all days"
-  const day = data && data.byDay.some((d) => d.day === dayChoice) ? dayChoice : '';
-  const rows = day ? shown.filter((r) => r.event.day === day) : shown;
-  const tally = (d: string): { chyba: number; overit: number; info: number } => {
-    const t = { chyba: 0, overit: 0, info: 0 };
-    for (const r of ofPerson) if (r.event.day === d) t[r.level]++;
-    return t;
-  };
-  const days_ = (data?.byDay ?? []).map((d) => (person ? { ...d, ...tally(d.day) } : d));
-  const countOf = (d: { chyba: number; overit: number; info: number }): number => (all ? d.chyba + d.overit + d.info : d.chyba);
-  const total = shown.length;
-  const filtered = !!person;
+  // ---- the dialog: stable close callback (the Modal re-focuses itself whenever `onClose` changes), focus back to the row's button ----
+  const setRef = useRef(set);
+  const openIdRef = useRef<number | null>(null);
+  const buttons = useRef(new Map<number, HTMLButtonElement>());
+  useEffect(() => {
+    setRef.current = set;
+  }, [set]);
+  useEffect(() => {
+    openIdRef.current = eventId;
+  }, [eventId]);
+  const closeDialog = useCallback(() => {
+    const id = openIdRef.current;
+    setRef.current({ event: null });
+    if (id !== null) window.setTimeout(() => buttons.current.get(id)?.focus(), 0);
+  }, []);
+  const openEvent = useCallback((id: number) => setRef.current({ event: String(id) }), []);
 
-  function table() {
-    if (!data) return null;
-    const groups: Array<{ day: string; rows: ReadinessRow[] }> = [];
-    for (const r of rows) {
-      const g = groups[groups.length - 1];
-      if (g && g.day === r.event.day) g.rows.push(r);
-      else groups.push({ day: r.event.day, rows: [r] });
-    }
+  const view = data && data.available ? buildView(data, { person, all, day: dayChoice }) : null;
+  // the id is looked up in ALL rows of the answer (a filter hides a row, it does not close its dialog)
+  const openRow = data && data.available && eventId !== null ? (data.rows.find((r) => r.event.id === eventId) ?? null) : null;
+  const dataReady = !!data && data.available && !loading;
+  useEffect(() => {
+    // the row is gone (repaired and refreshed) or the id is unknown: no dialog, no stale parameter
+    if (dataReady && eventId !== null && !openRow) setRef.current({ event: null });
+  }, [dataReady, eventId, openRow]);
+
+  const filtered = !!person;
+  const isNew = !!data && data.blocking !== null;
+
+  function dayTitle(d: ({ day: string; checked: number } & Tally) | undefined, day: string): ReactNode {
+    return (
+      <>
+        {dayLabel(day)}
+        {d ? (
+          <span className="ml-2 font-normal text-gray-500">
+            {person ? '' : `zkontrolováno ${d.checked} ${plural(d.checked, 'návštěva', 'návštěvy', 'návštěv')} · `}
+            {isNew ? `blokuje ${d.blocking} · s chybou ${otherRed(d)}` : `s chybou ${d.chyba}`} · k ověření {d.overit}
+          </span>
+        ) : null}
+      </>
+    );
+  }
+
+  function dataRow(r: ReadinessRow, blockingSection: boolean, index: number) {
+    const e = r.event;
+    const first = r.findings[0];
+    const more = r.findings.slice(1);
+    const people = peopleOf(r);
+    const cust = [customerOf(r), e.customer.city].filter(Boolean).join(' · ');
+    const click = (ev: MouseEvent<HTMLTableRowElement>) => {
+      if ((ev.target as HTMLElement).closest('a,button')) return;
+      if (window.getSelection()?.toString()) return; // the office copies names and numbers
+      openEvent(e.id);
+    };
+    return (
+      <tr key={`${e.id}-${index}`} className={`${rowH} cursor-pointer hover:bg-gray-50`} onClick={click}>
+        <td className={`${padX} whitespace-nowrap tabular-nums ${blockingSection ? 'shadow-[inset_3px_0_0_0_#ef4444]' : ''}`}>{fmtTime(e.startsAt)}</td>
+        <td className={`${padX} truncate`}>
+          <Chip tone="slate">{e.typeLabel}</Chip>
+        </td>
+        <td className={`${padX} truncate whitespace-nowrap`} title={people || undefined}>
+          {people || <span className="text-red-700">bez montéra</span>}
+        </td>
+        <td className={`${padX} truncate whitespace-nowrap`} title={cust}>
+          <span className="font-medium text-gray-900">{customerOf(r)}</span>
+          {e.customer.city ? <span className="text-gray-500"> · {e.customer.city}</span> : null}
+        </td>
+        <td className={`${padX} truncate whitespace-nowrap`} title={[e.orderId ? `#${e.orderId}` : '', e.complaintId ? `R#${e.complaintId}` : ''].filter(Boolean).join(' ') || undefined}>
+          {e.orderId || e.complaintId ? (
+            <>
+              {e.orderId ? <ErpOrderLink orderId={e.orderId} /> : null}
+              {e.complaintId ? <span className="ml-1 text-xs text-gray-500">R#{e.complaintId}</span> : null}
+            </>
+          ) : (
+            <span className="text-gray-400">—</span>
+          )}
+        </td>
+        <td className={`${padX} overflow-hidden whitespace-nowrap`}>
+          {first ? (
+            <div className="flex min-w-0 flex-nowrap items-center gap-1">
+              <Chip tone={TONE[first.level]} title={first.fix || first.label} truncate>
+                {first.label}
+              </Chip>
+              {more.length > 0 && (
+                <span className="shrink-0" title={more.map((f) => f.label).join('\n')}>
+                  <Chip tone="gray">+{more.length}</Chip>
+                </span>
+              )}
+            </div>
+          ) : null}
+        </td>
+        <td className={`${padX} whitespace-nowrap text-right tabular-nums`}>{e.amountDue !== null && e.amountDue > 0 ? fmtKc(e.amountDue) : '—'}</td>
+        <td className={`${padX} whitespace-nowrap text-right`}>
+          <button
+            type="button"
+            className={btnSmall}
+            ref={(el) => {
+              if (el) buttons.current.set(e.id, el);
+              else buttons.current.delete(e.id);
+            }}
+            aria-label={`Detail: ${e.typeLabel} ${fmtTime(e.startsAt)} ${customerOf(r)}`}
+            onClick={() => openEvent(e.id)}
+          >
+            Detail
+          </button>
+        </td>
+      </tr>
+    );
+  }
+
+  function sectionRows(title: string, groups: DayGroup[], count: number, blockingSection: boolean, tallies: Array<{ day: string; checked: number } & Tally>) {
+    const head = isNew ? (
+      <tr className={`${rowH} bg-gray-200`}>
+        <td colSpan={COLS} className={`${padX} truncate whitespace-nowrap text-xs font-semibold uppercase tracking-wide ${blockingSection ? 'text-red-800' : 'text-gray-700'}`} title={`${title} · ${count}`}>
+          {title} · {count}
+        </td>
+      </tr>
+    ) : null;
+    return (
+      <>
+        {head}
+        {groups.map((g) => {
+          const t = tallies.find((x) => x.day === g.day);
+          return (
+            <Fragment key={`${title}-${g.day}`}>
+              <tr className={`${rowH} bg-gray-100`}>
+                <td colSpan={COLS} className={`${padX} truncate whitespace-nowrap text-xs font-semibold text-gray-700`}>
+                  {dayTitle(t, g.day)}
+                </td>
+              </tr>
+              {g.rows.map((r, i) => dataRow(r, blockingSection, i))}
+            </Fragment>
+          );
+        })}
+      </>
+    );
+  }
+
+  function table(v: NonNullable<typeof view>) {
+    const blockCount = v.blockingGroups ? v.blockingGroups.reduce((s, g) => s + g.rows.length, 0) : 0;
+    const otherCount = v.otherGroups.reduce((s, g) => s + g.rows.length, 0);
+    const th = `${padX} whitespace-nowrap`;
     return (
       <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-        <table className="min-w-full text-sm">
+        <table className={`w-full table-fixed text-sm ${TABLE_MIN}`}>
+          <colgroup>
+            {COL_WIDTHS.map((w, i) => (
+              <col key={i} style={w ? { width: w } : undefined} />
+            ))}
+          </colgroup>
           <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-            <tr>
-              <th className={pad}>Termín</th>
-              <th className={pad}>Druh</th>
-              <th className={pad}>Montér</th>
-              <th className={pad}>Zákazník</th>
-              <th className={pad}>Zakázka</th>
-              <th className={pad}>Co chybí</th>
-              <th className={pad}>Náprava</th>
-              <th className={pad}>Odkazy</th>
+            <tr className={rowH}>
+              <th className={th}>Čas</th>
+              <th className={th}>Druh</th>
+              <th className={th}>Montér</th>
+              <th className={th}>Zákazník</th>
+              <th className={th}>Zakázka</th>
+              <th className={th}>Co chybí</th>
+              <th className={`${th} text-right`}>K úhradě</th>
+              <th className={th}>
+                <span className="sr-only">Detail</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {groups.map((g) => {
-              const d = days_.find((x) => x.day === g.day);
-              return (
-                <Fragment key={g.day}>
-                  <tr className="bg-gray-100">
-                    <td colSpan={8} className="px-3 py-1 text-xs font-semibold text-gray-700">
-                      {dayLabel(g.day)}
-                      {d ? <span className="ml-2 font-normal text-gray-500">{person ? '' : `zkontrolováno ${d.checked} ${plural(d.checked, 'návštěva', 'návštěvy', 'návštěv')} · `}s chybou {d.chyba} · k ověření {d.overit}</span> : null}
-                    </td>
-                  </tr>
-                  {g.rows.map((r) => {
-                    const e = r.event;
-                    const first = r.findings[0];
-                    const ids = r.hint ? r.hint.otherOrderIds : [];
-                    return (
-                      <tr key={e.id} className="align-top">
-                        <td className={`${pad} whitespace-nowrap tabular-nums`}>{fmtDateTime(e.startsAt)}</td>
-                        <td className={pad}>
-                          <Chip tone="slate">{e.typeLabel}</Chip>
-                          {e.migrated && density === 'standard' && <p className="mt-0.5 text-[11px] text-gray-400">převzato</p>}
-                        </td>
-                        <td className={`${pad} whitespace-nowrap`}>{e.people.map((p) => p.name).filter(Boolean).join(', ') || <span className="text-red-700">bez montéra</span>}</td>
-                        <td className={pad}>
-                          <p className="font-medium text-gray-900">{e.customer.name ?? e.title ?? '—'}</p>
-                          {density === 'standard' && e.customer.city && <p className="text-xs text-gray-500">{e.customer.city}</p>}
-                          {e.note && (
-                            <p className={`mt-0.5 text-xs italic text-gray-600 ${density === 'compact' ? 'max-w-xs truncate' : 'max-w-sm'}`} title={e.note}>
-                              {e.note}
-                            </p>
-                          )}
-                        </td>
-                        <td className={`${pad} whitespace-nowrap`}>
-                          <ErpOrderLink orderId={e.orderId} />
-                          {e.complaintId ? <span className="ml-1 text-xs text-gray-500">R#{e.complaintId}</span> : null}
-                        </td>
-                        <td className={pad}>
-                          <div className="flex flex-wrap gap-1">
-                            {r.findings.map((f) => (
-                              <Chip key={f.code} tone={TONE[f.level]} title={f.fix}>
-                                {f.label}
-                              </Chip>
-                            ))}
-                          </div>
-                        </td>
-                        <td className={`${pad} max-w-md text-xs text-gray-700`}>
-                          {first ? <FixText text={first.fix} orderIds={ids} /> : null}
-                          {r.findings.some((f) => f.code === 'bez_zakazky') && (
-                            <p className="mt-1">
-                              <ExtA href={erpEventUrl(base, e.id, e.day)}>Otevřít událost v ERP</ExtA>
-                            </p>
-                          )}
-                        </td>
-                        <td className={`${pad} whitespace-nowrap text-xs`}>
-                          <span className="inline-flex flex-wrap gap-x-2">
-                            <ExtA href={erpOrderUrl(base, e.orderId)}>Zakázka</ExtA>
-                            <ExtA href={erpClaimUrl(base, e.complaintId)}>Reklamace</ExtA>
-                            <ExtA href={erpEventUrl(base, e.id, e.day)}>Událost</ExtA>
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </Fragment>
-              );
-            })}
+            {v.blockingGroups && blockCount > 0 && sectionRows(data?.blocking?.label ?? BLOCKING_TITLE, v.blockingGroups, blockCount, true, v.days)}
+            {otherCount > 0 && sectionRows(all ? OTHER_TITLE_ALL : OTHER_TITLE, v.otherGroups, otherCount, false, v.days)}
           </tbody>
         </table>
       </div>
     );
   }
 
+  function detail(r: ReadinessRow, v: NonNullable<typeof view>) {
+    const e = r.event;
+    const ids = r.hint ? r.hint.otherOrderIds : [];
+    const idx = v.ordered.findIndex((x) => x.event.id === e.id);
+    const prev = idx > 0 ? v.ordered[idx - 1] : null;
+    const next = idx >= 0 && idx < v.ordered.length - 1 ? v.ordered[idx + 1] : null;
+    const kind = r.blocks && data?.blocking ? data.blocking.kinds[r.blocks] : null;
+    const claimVisit = e.type !== 'montaz';
+    const addr = [e.customer.street, [e.customer.zipcode, e.customer.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const row = (label: string, content: ReactNode) => (
+      <>
+        <dt className="text-gray-500">{label}</dt>
+        <dd className="min-w-0 text-gray-900">{content}</dd>
+      </>
+    );
+    return (
+      <Modal title={dialogTitle(r)} onClose={closeDialog} wide>
+        <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 text-sm">
+          {kind && row('Blokuje', <span className="font-medium text-red-700">{kind}</span>)}
+          {row(
+            'Zákazník',
+            <>
+              <p>{customerOf(r)}</p>
+              {addr ? <p className="text-gray-600">{addr}</p> : null}
+            </>,
+          )}
+          {row(
+            'Montér',
+            e.people.length === 0 ? (
+              <span className="text-red-700">bez montéra</span>
+            ) : (
+              e.people.map((p) => (
+                <p key={p.id}>
+                  {p.name ?? `#${p.id}`}
+                  <span className="text-gray-500"> ({p.source === 'assignment' ? 'přiřazen na zakázce' : 'vlastník'})</span>
+                </p>
+              ))
+            ),
+          )}
+          {row(
+            'Zakázka',
+            e.orderId ? (
+              <>
+                <ErpOrderLink orderId={e.orderId} />
+                {e.orderStatusLabel ? ` · ${e.orderStatusLabel}` : ''}
+              </>
+            ) : (
+              '—'
+            ),
+          )}
+          {(claimVisit || e.complaintId) && row('Reklamace', e.complaintId ? <ExtA href={erpClaimUrl(base, e.complaintId)}>{`R#${e.complaintId}`}</ExtA> : 'nepřiřazena')}
+          {e.amountDue !== null && e.amountDue > 0 && row('K úhradě', fmtKc(e.amountDue))}
+          {e.note && row('Poznámka', e.note)}
+          {(e.migrated || e.origin === 'zakazka') && row('Původ', [e.migrated ? 'převzato ze starého systému' : '', e.origin === 'zakazka' ? 'servis ze zakázky' : ''].filter(Boolean).join(' · '))}
+          {row(
+            'Nálezy',
+            <ul className="space-y-2">
+              {r.findings.map((f) => (
+                <li key={f.code}>
+                  <Chip tone={TONE[f.level]}>{f.label}</Chip>
+                  {f.fix ? (
+                    <p className="mt-1 text-xs text-gray-700">
+                      <FixText text={f.fix} orderIds={ids} />
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>,
+          )}
+          {row(
+            'Odkazy',
+            <span className="inline-flex flex-wrap gap-x-3">
+              <ExtA href={erpEventUrl(base, e.id, e.day)}>Událost v ERP</ExtA>
+              <ExtA href={erpOrderUrl(base, e.orderId)}>Zakázka v ERP</ExtA>
+              <ExtA href={erpClaimUrl(base, e.complaintId)}>Reklamace v ERP</ExtA>
+            </span>,
+          )}
+        </dl>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" className={btnSmall} disabled={!prev} onClick={() => prev && openEvent(prev.event.id)}>
+            Předchozí
+          </button>
+          <button type="button" className={btnSmall} disabled={!next} onClick={() => next && openEvent(next.event.id)}>
+            Další
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
   function body() {
     if (!data) return null;
-    if (!data.available) {
+    if (!data.available || !view) {
       return (
         <Alert tone="amber">
           <p>Kontrolu připravenosti se teď nepodařilo načíst, zkuste to za chvíli.</p>
@@ -185,6 +343,10 @@ export function MvtReadinessClient() {
         </Alert>
       );
     }
+    const strip = noBlockingStrip(data, view, filtered);
+    const bs = view.blockingSummary;
+    const counts = data.counts;
+    const blockingTotal = data.blocking ? data.blocking.total : null;
     return (
       <div className={`space-y-4 ${loading ? 'opacity-60' : ''}`}>
         {data.testMode && <Alert tone="amber">Zkušební provoz: kontrolují se jen události vytvořené ručně v ERP, ostatní návštěvy se tu nezobrazují.</Alert>}
@@ -194,28 +356,43 @@ export function MvtReadinessClient() {
         ) : (
           <>
             <div className="flex flex-wrap gap-2" aria-label="Dny">
-              <Chip tone="slate" active={day === ''} onClick={() => set({ day: null })}>
-                Vše · {total}
+              <Chip tone="slate" active={view.day === ''} onClick={() => set({ day: null })}>
+                Vše · {view.total}
               </Chip>
-              {days_.filter((d) => (person ? countOf(d) > 0 : d.checked > 0)).map((d) => (
-                <Chip key={d.day} tone={countOf(d) > 0 ? (d.chyba > 0 ? 'red' : 'amber') : 'emerald'} active={day === d.day} onClick={() => set({ day: day === d.day ? null : d.day })} title={`Zkontrolováno ${d.checked}`}>
-                  {dayLabel(d.day)} · {countOf(d)}
-                </Chip>
-              ))}
+              {view.days
+                .filter((d) => (person ? view.countOf(d) > 0 : d.checked > 0))
+                .map((d) => (
+                  <Chip
+                    key={d.day}
+                    tone={view.countOf(d) > 0 ? (d.chyba > 0 ? 'red' : 'amber') : 'emerald'}
+                    active={view.day === d.day}
+                    onClick={() => set({ day: view.day === d.day ? null : d.day })}
+                    title={`Zkontrolováno ${d.checked}${isNew ? ` · nepůjde otevřít nebo uzavřít ${d.blocking} · s chybou ${otherRed(d)}` : ` · s chybou ${d.chyba}`} · k ověření ${d.overit}`}
+                  >
+                    {dayLabel(d.day)} · {view.countOf(d)}
+                  </Chip>
+                ))}
             </div>
-            {rows.length === 0 ? (
-              <Empty title={filtered || day ? 'Žádná návštěva neodpovídá filtru.' : 'Žádná návštěva s chybou.'}>
+            {strip && <Alert tone={strip.tone}>{strip.text}</Alert>}
+            {bs && bs.total > 0 && (
+              <p className="text-sm text-gray-800" title={BLOCKING_TITLE}>
+                <span className="font-semibold text-red-700">{data.blocking?.label ?? BLOCKING_TITLE}:</span> {bs.total} {plural(bs.total, 'návštěva', 'návštěvy', 'návštěv')} (dnes {bs.today}, zítra {bs.tomorrow})
+                {bs.amountDue > 0 ? ` · k úhradě na nich ${fmtKc(bs.amountDue)}` : ''} · Ostatní chyby: {bs.other}
+              </p>
+            )}
+            {view.total === 0 ? (
+              <Empty title={filtered || view.day ? 'Žádná návštěva neodpovídá filtru.' : 'Žádná návštěva s chybou.'}>
                 Zkontrolováno {data.checked} {plural(data.checked, 'návštěva', 'návštěvy', 'návštěv')} od {fmtYmd(data.from)} do {fmtYmd(data.to)}.
-                {!all && data.counts && data.counts.overit + data.counts.info > 0 ? ' Další návštěvy k ověření a informace zobrazíte volbou nahoře.' : ''}
+                {!all && counts && counts.overit + counts.info > 0 ? ' Další návštěvy k ověření a informace zobrazíte volbou nahoře.' : ''}
               </Empty>
             ) : (
-              table()
+              table(view)
             )}
           </>
         )}
         <p className="text-xs text-gray-400">
           Zkontrolováno {data.checked} {plural(data.checked, 'návštěva', 'návštěvy', 'návštěv')} od {fmtYmd(data.from)} do {fmtYmd(data.to)}
-          {data.counts ? ` · s chybou ${data.counts.chyba} · k ověření ${data.counts.overit} · informace ${data.counts.info}` : ''}. Data jsou nejvýše minutu stará; tlačítko Obnovit je načte znovu.
+          {counts ? `${blockingTotal !== null ? ` · nepůjde otevřít nebo uzavřít ${blockingTotal}` : ''} · s chybou ${blockingTotal !== null ? otherRed({ chyba: counts.chyba, blocking: blockingTotal }) : counts.chyba} · k ověření ${counts.overit} · informace ${counts.info}` : ''}. Data jsou nejvýše minutu stará; tlačítko Obnovit je načte znovu.
         </p>
       </div>
     );
@@ -248,6 +425,7 @@ export function MvtReadinessClient() {
         {!data && !error && <Skeleton />}
         {body()}
       </div>
+      {openRow && view ? detail(openRow, view) : null}
     </main>
   );
 }
