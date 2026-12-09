@@ -529,6 +529,11 @@ check('scope: the people route takes work | history (what PersonSelect sends), t
   const f = fs.readFileSync(path.join(root, 'app/components/ui/filters.tsx'), 'utf8'); eq(/scope = 'work'/.test(f), true, 'PersonSelect defaults to work (the value the allow-list must accept)');
   eq(/validQueryValue\(key, value, path\.join\('\/'\)\)/.test(fs.readFileSync(path.join(root, 'app/api/tl/[...path]/route.ts'), 'utf8')), true, 'the BFF passes the route path to the validator');
 });
+check('readiness: an empty or whitespace-only customer name shows a dash', () => {
+  const r = P.parseReadiness(data('mvt-readiness')).rows[0];
+  const w = (name) => ({ ...r, event: { ...r.event, customer: { ...r.event.customer, name } } });
+  eq(V.customerName(w('')), '—', 'empty'); eq(V.customerName(w('   ')), '—', 'whitespace'); eq(V.customerName(w(null)), '—', 'null'); eq(V.customerName(w(' Jana ')), 'Jana', 'trimmed name');
+});
 check('readiness: amounts keep haléře like the backend sentence, whole amounts have no decimals', () => {
   eq(V.fmtAmount(8000).replace(/\s/g, ' '), '8 000 Kč', 'whole'); eq(V.fmtAmount(350.5).replace(/\s/g, ' '), '350,50 Kč', 'haléře'); eq(V.fmtAmount(1200).replace(/\s/g, ' '), '1 200 Kč', 'thousand');
   const page = fs.readFileSync(path.join(root, 'app/components/mvt/MvtReadinessClient.tsx'), 'utf8'); eq(/body|style\.overflow = 'hidden'/.test(page) && /b\.style\.overflow = prev\.overflow/.test(page), true, 'body scroll lock with restore'); eq(/fmtKc/.test(page), false, 'no rounding formatter on the page');

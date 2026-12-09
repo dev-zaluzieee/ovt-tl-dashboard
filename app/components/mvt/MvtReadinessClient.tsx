@@ -6,7 +6,7 @@ import { parseReadiness } from '@/lib/tl-parse';
 import type { MvtReadiness, ReadinessLevel, ReadinessRow } from '@/lib/types';
 import { erpClaimUrl, erpEventUrl, erpOrderUrl } from '@/lib/links';
 import { fmtTime, fmtTimeRange, fmtYmd, plural } from '@/lib/format';
-import { BLOCKING_TITLE, fmtAmount, OTHER_TITLE, OTHER_TITLE_ALL, buildView, dayLabel, noBlockingStrip, otherRed, type DayGroup, type Tally } from '@/lib/readinessView';
+import { BLOCKING_TITLE, customerName, fmtAmount, OTHER_TITLE, OTHER_TITLE_ALL, buildView, dayLabel, noBlockingStrip, otherRed, type DayGroup, type Tally } from '@/lib/readinessView';
 import { useMeta } from '@/app/components/shell/MetaContext';
 import { PersonSelect, useUrlParams } from '@/app/components/ui/filters';
 import { Alert, Chip, Empty, ErpOrderLink, LoadError, Modal, PageHeader, Skeleton, btnSmall } from '@/app/components/ui/kit';
@@ -45,7 +45,7 @@ function FixText({ text, orderIds }: { text: string; orderIds: number[] }) {
   );
 }
 
-const customerOf = (r: ReadinessRow): string => r.event.customer.name ?? '—';
+const customerOf = customerName;
 const peopleOf = (r: ReadinessRow): string => r.event.people.map((p) => p.name).filter(Boolean).join(', ');
 
 /** Connected to the dialog's title: "Servis · Čt 10. 12. 08:00–09:30". */

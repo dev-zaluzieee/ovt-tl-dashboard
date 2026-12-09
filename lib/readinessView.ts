@@ -15,6 +15,9 @@ export function fmtAmount(n: number): string {
   return `${new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n)} Kč`;
 }
 
+/** The customer of a row; an empty or whitespace-only name counts as missing ("—"). */
+export const customerName = (r: ReadinessRow): string => (r.event.customer.name ?? '').trim() || '—';
+
 export const BLOCKING_TITLE = 'Nepůjde otevřít nebo uzavřít';
 export const OTHER_TITLE = 'Ostatní chyby v podkladech';
 export const OTHER_TITLE_ALL = 'Ostatní nálezy';
