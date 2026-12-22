@@ -31,6 +31,9 @@ export const PAGE_PATTERNS: readonly RegExp[] = [
   new RegExp(`^/hotovost/${ID}$`),
   new RegExp(`^/zakaznik/${ID}/hovory$`),
   new RegExp(`^/zakazka/${ID}/hovory$`),
+  /^\/hodnoceni-hovoru$/,
+  /^\/hodnoceni-hovoru\/(seznam|statistiky|tymy|zamereni|pravidla)$/,
+  /^\/hodnoceni-hovoru\/[a-z0-9]{20,32}$/,
 ];
 
 export function isPageEnabled(pathname: string): boolean {

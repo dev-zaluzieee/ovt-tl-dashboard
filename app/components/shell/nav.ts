@@ -12,6 +12,8 @@ export interface NavGroup {
 
 const HOVORY: NavItem = { href: '/objednavky-s-hovory', label: 'Hovory', description: 'Objednávky s hovory a historie hovorů zákazníka: přehrání nahrávky a AI analýza.' };
 
+const HODNOCENI: NavItem = { href: '/hodnoceni-hovoru/statistiky', label: 'Hodnocení hovorů', description: 'AI hodnocení kvality hovorů call centra podle formuláře: skóre, nabídka jiného brandu, statistiky operátorů, koučink pro TL.' };
+
 const HOTOVOST: NavItem = { href: '/hotovost', label: 'Hotovost', description: 'Kolik hotovosti mají lidé v terénu u sebe, co je po termínu a kdo čeká na inventuru. Jen ke čtení.' };
 
 /** Navigation per side (no teams). Same groups on both sides so a team leader finds things in the same place. */
@@ -31,7 +33,7 @@ export const NAV: Record<Side, NavGroup[]> = {
         { href: '/recenze-qr', label: 'Recenze QR', description: 'QR na recenzi, který tablet ukáže po uzavření zakázky: zapnutí, výchozí QR, QR podle krajů, cíle, odpovědi.' },
       ],
     },
-    { label: 'Zákazník', items: [HOVORY] },
+    { label: 'Zákazník', items: [HOVORY, HODNOCENI] },
     { label: 'Hotovost', items: [HOTOVOST] },
   ],
   mvt: [
@@ -55,7 +57,7 @@ export const NAV: Record<Side, NavGroup[]> = {
         { href: '/mvt/reklamace', label: 'Reklamace z montáží', description: 'Montáže nedokončené a co z nich vzniklo: reklamace a navazující návštěva.' },
       ],
     },
-    { label: 'Zákazník', items: [HOVORY] },
+    { label: 'Zákazník', items: [HOVORY, HODNOCENI] },
     { label: 'Hotovost', items: [HOTOVOST] },
   ],
 };

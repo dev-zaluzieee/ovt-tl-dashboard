@@ -87,7 +87,7 @@ async function getToken(force = false): Promise<string> {
 }
 
 /** Fetch with auth + one automatic re-login on 401. */
-async function authedFetch(
+export async function authedFetch(
   path: string,
   init?: RequestInit
 ): Promise<Response> {
