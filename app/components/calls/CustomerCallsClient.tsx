@@ -52,14 +52,19 @@ function formatPhoneDisplay(raw: string | null): string {
   return raw;
 }
 
+// Nahrávky se z Daktely stahují až při prvním přehrání (sync je hromadně
+// nestahuje), takže rozhoduje `canPlay` z player backendu.
 function isPlayable(c: CallRow): boolean {
-  return c.hasS3Recording && c.canPlay;
+  return c.canPlay;
 }
 
 // PoC pro AI analýzu (přepis/summary/sentiment) zatím pokrývá jen fronty
 // "Příjem zakázek" — viz backend CallsService.getCallForAnalysis.
 function isAnalysisEligible(c: CallRow): boolean {
-  return Boolean(c.queue?.trim().startsWith('Příjem zakázek')) && c.hasS3Recording;
+  return (
+    Boolean(c.queue?.trim().startsWith('Příjem zakázek')) &&
+    (c.hasS3Recording || c.canPlay)
+  );
 }
 
 interface CallAnalysis {
@@ -351,11 +356,11 @@ export function CustomerCallsClient({ kind, id, q }: { kind: 'customer' | 'order
                           disabled={!isPlayable(c) || loadingPlayId === c.id}
                           className="rounded-md bg-[#1E8449] px-3 py-1 text-xs font-semibold text-white hover:bg-[#166d3b] disabled:cursor-not-allowed disabled:opacity-40"
                           title={
-                            !c.hasS3Recording
-                              ? 'Nahrávka se ještě zpracovává.'
-                              : !c.canPlay
-                                ? 'Tuto nahrávku nelze přehrát.'
-                                : 'Přehrát'
+                            !c.canPlay
+                              ? 'Tuto nahrávku nelze přehrát.'
+                              : c.hasS3Recording
+                                ? 'Přehrát'
+                                : 'Přehrát (nahrávka se nejdřív stáhne z Daktely, chvíli to trvá)'
                           }
                         >
                           {loadingPlayId === c.id ? 'Načítám…' : 'Přehrát'}
@@ -425,8 +430,8 @@ function RecordingStatus({ call }: { call: CallRow }) {
   }
   if (!call.hasS3Recording) {
     return (
-      <span className="rounded-md border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-        Zpracovává se
+      <span className="rounded-md border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-900">
+        V Daktele
       </span>
     );
   }
